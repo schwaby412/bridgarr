@@ -1,6 +1,6 @@
 {
   "name": "bridgarr",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "One app for your Plex media server: browse, request, invite friends, and manage Overseerr, Radarr, Sonarr, Prowlarr, Bazarr and Lidarr",
   "type": "module",
   "scripts": {

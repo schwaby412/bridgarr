@@ -281,7 +281,12 @@ serve(6001, 'overseerr', '/api/v1', 'OVERSEERRKEY', 'X-Api-Key', [
     ovRequests = ovRequests.filter((x) => x.id !== Number(match[1]));
     return [204];
   }],
-  ['GET', /^\/user$/, () => [200, { results: ovUsers }]],
+  ['GET', /^\/user$/, ({ q }) => {
+    // seerExtra: people who are in Overseerr but not (yet) in Bridgarr, for the pre-approve sync
+    const all = [...ovUsers, ...(ctl.seerExtra ? [{ id: 5, plexId: 555, plexUsername: 'stranger', email: 's@example.com', userType: 1 }, { id: 6, plexId: null, username: 'localuser', email: 'local@example.com', userType: 2 }, { id: 7, plexId: 333, plexUsername: 'newbie', email: 'n@example.com', userType: 1 }] : [])];
+    const take = Number(q?.get('take')) || 20; const skip = Number(q?.get('skip')) || 0;
+    return [200, { pageInfo: { results: all.length, page: Math.floor(skip / take) + 1, pages: Math.ceil(all.length / take) }, results: all.slice(skip, skip + take) }];
+  }],
   ['GET', /^\/media$/, ({ q }) => {
     const all = [
       ...movies.filter((m) => m.hasFile).map((m, i) => ({ id: 500 + i, mediaType: 'movie', tmdbId: m.tmdbId, ratingKey: String(5000 + m.id) })),

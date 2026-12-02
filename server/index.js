@@ -89,6 +89,27 @@ async function request(serviceId, subPath, opts = {}) {
 const callJson = (id, p) => request(id, p);
 
 let ovUserCache = { at: 0, users: [] };
+
+/** Settings → Users → "Pre-approve Overseerr users": pull Overseerr's user list into Bridgarr. */
+async function syncSeerUsers() {
+  const at = new Date().toISOString();
+  try {
+    const all = [];
+    for (let skip = 0; skip < 10000; skip += 500) {
+      const page = await request('overseerr', `/user?take=500&skip=${skip}`);
+      all.push(...(page.results || []));
+      if (!page.results?.length || all.length >= (page.pageInfo?.results ?? all.length)) break;
+    }
+    const r = users.syncSeer(all);
+    store.data.seerSyncLast = { at, ...r, error: null };
+    if (r.added || r.approved || r.removed) console.log(`[users] Overseerr sync: ${r.added} added, ${r.approved} approved, ${r.removed} removed`);
+  } catch (e) {
+    store.data.seerSyncLast = { ...(store.data.seerSyncLast || {}), at, error: e.message };
+    console.warn(`[users] Overseerr sync failed: ${e.message}`);
+  }
+  store.save();
+  return store.data.seerSyncLast;
+}
 async function overseerrUserId(user) {
   if (!cfg.services.overseerr || !user) return null;
   if (Date.now() - ovUserCache.at > 10 * 60 * 1000) {
@@ -203,6 +224,12 @@ r.post('/api/auth/plex/check', async ({ req, body, res }) => {
   } catch (e) {
     throw new HttpError(502, e.message);
   }
+  // With "Pre-approve Overseerr users" on, someone just added to Overseerr shouldn't wait for the hourly sync.
+  const known = users.findForPlex(plexUser);
+  if (store.data.settings.seerSync && cfg.services.overseerr && (!known || known.role === 'pending')) {
+    const last = Date.parse(store.data.seerSyncLast?.at || 0);
+    if (!(Date.now() - last < 60 * 1000)) await syncSeerUsers();
+  }
   const u = users.loginPlex(plexUser);
   startSession(req, res, u);
   return { user: users.view(u) };
@@ -311,7 +338,18 @@ r.get('/api/services', ({ user }) =>
 r.get('/api/status', () => allStatuses());
 
 // users (admin)
-r.get('/api/users', () => ({ users: users.all(), settings: { newUserRole: store.data.settings.newUserRole }, limits: LIMITS, plexConnected: invites.isConnected() }), { auth: 'admin' });
+r.get('/api/users', () => ({ users: users.all(), settings: { newUserRole: store.data.settings.newUserRole, seerSync: !!store.data.settings.seerSync }, seerSync: store.data.seerSyncLast || null, seerConnected: !!cfg.services.overseerr, limits: LIMITS, plexConnected: invites.isConnected() }), { auth: 'admin' });
+r.put('/api/users/seer-sync', async ({ body }) => {
+  const on = body?.enabled === true;
+  if (on && !cfg.services.overseerr) throw new HttpError(400, 'Connect Overseerr first (Settings → Apps).');
+  store.data.settings.seerSync = on;
+  store.save();
+  return on ? syncSeerUsers() : { enabled: false };
+}, { auth: 'admin' });
+r.post('/api/users/seer-sync', () => {
+  if (!store.data.settings.seerSync) throw new HttpError(400, 'Turn on “Pre-approve Overseerr users” first.');
+  return syncSeerUsers();
+}, { auth: 'admin' });
 r.post('/api/users', ({ body }) => users.invite(body || {}), { auth: 'admin' });
 r.put('/api/users/settings', ({ body }) => {
   if (!['user', 'pending'].includes(body?.newUserRole)) throw new HttpError(400, 'newUserRole must be user or pending');
@@ -871,6 +909,9 @@ server.listen(cfg.port, () => {
   setup.announce();
   setTimeout(() => checkForUpdate().catch(() => {}), 60 * 1000).unref();
   setInterval(() => checkForUpdate().catch(() => {}), 12 * 3600 * 1000).unref();
+  const seerTick = () => store.data.settings.seerSync && cfg.services.overseerr && syncSeerUsers();
+  setTimeout(seerTick, 15 * 1000).unref();
+  setInterval(seerTick, 3600 * 1000).unref();
   monitor.start();
   invites.start();
 });

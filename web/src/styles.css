@@ -806,3 +806,5 @@ a.device-link:hover { background: color-mix(in oklab, var(--amb) 12%, var(--seat
 .people-bar i { display: block; height: 100%; background: var(--amb); border-radius: 6px; }
 .cleanup-total { font-size: 16px; }
 .table td .poster { width: 40px; flex: none; }
+
+.seer-sync { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }

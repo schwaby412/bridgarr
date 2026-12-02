@@ -34,6 +34,7 @@ export function createUsers(cfg, store) {
       configAdmin: isConfigAdmin(u),
       owner: u.owner === true,
       invited: !u.plexId && u.method !== 'local',
+      fromSeer: !!u.fromSeer,
       createdAt: u.createdAt,
       lastSeen: u.lastSeen,
       contentLimit: u.contentLimit || null,
@@ -86,6 +87,8 @@ export function createUsers(cfg, store) {
     const keys = [p.username, p.email].filter(Boolean).map(norm);
     return (
       list().find((u) => u.plexId && String(u.plexId) === String(p.plexId)) ||
+      // Pre-approved from Overseerr: matched by Plex account id.
+      list().find((u) => !u.plexId && u.seerPlexId && String(u.seerPlexId) === String(p.plexId)) ||
       // Invites are matched by Plex username or email the first time that person signs in.
       list().find((u) => !u.plexId && u.method !== 'local' && keys.includes(norm(u.inviteKey)))
     );
@@ -294,6 +297,57 @@ export function createUsers(cfg, store) {
     return view(u);
   }
 
+  /**
+   * Pre-approve everyone with an Overseerr account. New people get an account that lets them in
+   * the first time they sign in with Plex; anyone waiting for approval is approved. Admins and
+   * disabled accounts are never changed, and nobody is made an admin. Pre-approvals for people
+   * who left Overseerr before ever signing in are removed.
+   */
+  function syncSeer(seerUsers) {
+    const now = new Date().toISOString();
+    const seen = new Set();
+    let added = 0;
+    let approved = 0;
+    for (const su of seerUsers || []) {
+      const plexId = su.plexId != null && su.plexId !== '' ? String(su.plexId) : null;
+      const email = norm(su.email);
+      const name = (su.plexUsername || su.username || su.displayName || '').trim();
+      if (!plexId && !email) continue;
+      seen.add(String(su.id));
+      const existing =
+        (plexId && list().find((u) => String(u.plexId || u.seerPlexId || '') === plexId)) || findByKey(email) || findByKey(name);
+      if (existing) {
+        if (existing.role === 'pending' && !existing.accessExpired) {
+          existing.role = 'user';
+          existing.approvedBySeer = true;
+          approved++;
+        }
+        continue;
+      }
+      list().push({
+        id: store.newId(),
+        createdAt: now,
+        sv: 0,
+        method: 'invite',
+        role: 'user',
+        fromSeer: true,
+        seerId: su.id,
+        seerPlexId: plexId,
+        inviteKey: email || norm(name),
+        username: name || email,
+        email: email || undefined,
+        thumb: typeof su.avatar === 'string' && /^https:\/\//.test(su.avatar) ? su.avatar : undefined,
+        notify: { events: [], channelIds: [] },
+      });
+      added++;
+    }
+    const before = list().length;
+    store.data.users = list().filter((u) => !(u.fromSeer && !u.plexId && u.method === 'invite' && !seen.has(String(u.seerId))));
+    const removed = before - list().length;
+    store.save();
+    return { added, approved, removed, total: seen.size };
+  }
+
   /** Match an Overseerr requester (from a webhook) to a Bridgarr user. */
   function matchRequester({ email, username }) {
     const e = norm(email);
@@ -301,5 +355,5 @@ export function createUsers(cfg, store) {
     return list().find((u) => (e && norm(u.email) === e) || (n && norm(u.username) === n)) || null;
   }
 
-  return { createOwner, upsertFromInvite, finishWelcome, assertRemovable, byId, view, selfView, findByKey, loginHeader, setPrefs, hide, unhide, follow, unfollow, all: () => list().map(view), list, loginPlex, loginLocal, resolve, update, revoke, revokeSelf, remove, invite, matchRequester, isActive: (u) => ACTIVE.has(u?.role) };
+  return { createOwner, upsertFromInvite, finishWelcome, assertRemovable, byId, view, selfView, findByKey, loginHeader, setPrefs, hide, unhide, follow, unfollow, all: () => list().map(view), list, loginPlex, loginLocal, resolve, update, revoke, revokeSelf, remove, invite, syncSeer, findForPlex, matchRequester, isActive: (u) => ACTIVE.has(u?.role) };
 }

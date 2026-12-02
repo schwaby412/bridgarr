@@ -153,6 +153,7 @@ Sign-in is **Plex** (the same PIN flow Overseerr uses), with an optional local a
 - Anyone in `auth.users`, or anyone with access to your Plex server (when `allowServerUsers` is on and either `plex.serverId` is set or Plex is connected under Settings → Invites).
 - Anyone who opens an **invite link** (see below).
 - Anyone you **pre-approve** by Plex username or email on Settings → Users.
+- Everyone with an **Overseerr** account, when *Pre-approve Overseerr users* is on (Settings → Users). Bridgarr syncs the list every hour, when someone new signs in, and on *Sync now*. It approves people waiting for approval, never changes admins or disabled accounts, and never makes anyone an admin.
 
 Under Settings → Users → *New accounts* you choose whether newcomers come straight in as users or wait for your approval.
 

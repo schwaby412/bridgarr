@@ -12,8 +12,8 @@ import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const API_SUITES = ['core', 'api', 'features', 'security', 'invites', 'setup', 'restore', 'requests', 'watch'];
-const UI_SUITES = ['ui/uitest.cjs', 'ui/uitest2.cjs|core,api', 'ui/uitest3.cjs', 'ui/uitrailer.cjs', 'ui/uiinvite.cjs', 'ui/uisetup.cjs', 'ui/uiabout.cjs', 'ui/uilogin.cjs', 'ui/uiedit.cjs', 'ui/uiwatch.cjs'];
+const API_SUITES = ['core', 'api', 'features', 'security', 'invites', 'setup', 'restore', 'requests', 'watch', 'seer'];
+const UI_SUITES = ['ui/uitest.cjs', 'ui/uitest2.cjs|core,api', 'ui/uitest3.cjs', 'ui/uitrailer.cjs', 'ui/uiinvite.cjs', 'ui/uisetup.cjs', 'ui/uiabout.cjs', 'ui/uilogin.cjs', 'ui/uiedit.cjs', 'ui/uiwatch.cjs', 'ui/uiseer.cjs'];
 const args = process.argv.slice(2);
 const wantUi = args.includes('--ui');
 const verbose = args.includes('--verbose');

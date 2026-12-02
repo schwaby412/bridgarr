@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, relTime } from '../../api.js';
 import { shortDate } from '../../components/plexAuth.js';
 import { Link } from '../../router.jsx';
-import { Badge, Card, ErrorBox, Modal, Spinner, useAction, useApp, useAsync, useToast } from '../../components/ui.jsx';
+import { Badge, Card, ErrorBox, Modal, Spinner, Toggle, useAction, useApp, useAsync, useToast } from '../../components/ui.jsx';
 
 const toInput = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : '');
 
@@ -76,6 +76,45 @@ function DeleteModal({ u, plexConnected, onClose, onDone }) {
   );
 }
 
+function syncSummary(r) {
+  if (!r) return '';
+  const when = relTime(r.at).replace(/^now$/, 'just now');
+  if (r.error) return `Couldn’t reach Overseerr (${when}): ${r.error}`;
+  const parts = [r.added && `${r.added} added`, r.approved && `${r.approved} approved`, r.removed && `${r.removed} removed`].filter(Boolean);
+  return `${r.total} Overseerr ${r.total === 1 ? 'user' : 'users'}: ${parts.length ? parts.join(', ') : 'nothing new'}. Checked ${when}.`;
+}
+
+function SeerSync({ data, reload }) {
+  const [busy, run] = useAction();
+  const on = !!data?.settings.seerSync;
+  return (
+    <div className="seer-sync">
+      <Toggle
+        checked={on}
+        disabled={!!busy || (!on && !data?.seerConnected)}
+        onChange={(v) => run('seer', () => api('/users/seer-sync', { method: 'PUT', body: { enabled: v } }), v ? null : 'Overseerr pre-approval turned off').then((r) => {
+          reload(true);
+          return r;
+        })}
+        label="Pre-approve Overseerr users"
+      />
+      <p className="muted small">
+        {data?.seerConnected
+          ? 'Everyone with an Overseerr account gets in the first time they sign in with Plex, without waiting for approval. Bridgarr checks Overseerr every hour and when someone new signs in. It never makes anyone an admin.'
+          : 'Connect Overseerr in Settings → Apps to use this.'}
+      </p>
+      {on && (
+        <div className="row gap wrap">
+          <span className={`small grow ${data?.seerSync?.error ? 'err-text' : 'muted'}`}>{syncSummary(data?.seerSync)}</span>
+          <button className="btn ghost small" disabled={!!busy} onClick={() => run('seer-now', () => api('/users/seer-sync', { method: 'POST' })).then((r) => (reload(true), r))}>
+            {busy === 'seer-now' ? 'Syncing…' : 'Sync now'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const ROLE_LABEL = { admin: 'Admin', user: 'User', pending: 'Pending approval', disabled: 'Disabled' };
 
 export default function Users() {
@@ -101,8 +140,7 @@ export default function Users() {
       <div className="grid-2">
         <Card title="New accounts">
           <p className="muted">
-            Who gets in the first time they sign in with Plex: anyone in <code>auth.users</code>, or anyone with access to your Plex
-            server if <code>allowServerUsers</code> is on.
+            For people on your Plex server signing in for the first time. Anyone you invited or pre-approved always goes straight in.
           </p>
           <select
             value={data?.settings.newUserRole}
@@ -114,6 +152,7 @@ export default function Users() {
             <option value="user">Let them in as regular users</option>
             <option value="pending">Hold them for my approval</option>
           </select>
+          <SeerSync data={data} reload={reload} />
         </Card>
         <Card title="Pre-approve a Plex account">
           <p className="muted">
@@ -171,7 +210,7 @@ export default function Users() {
                             {u.username} {u.id === me.id && <Badge kind="info">you</Badge>}
                           </div>
                           <div className="muted small">
-                            {u.invited ? 'Invited, hasn’t signed in yet' : u.method === 'local' ? 'Local admin password' : u.email || 'Plex account'}
+                            {u.invited ? (u.fromSeer ? 'From Overseerr, hasn’t signed in yet' : 'Invited, hasn’t signed in yet') : u.method === 'local' ? 'Local admin password' : u.email || 'Plex account'}
                           </div>
                           {(u.accessExpiresAt || u.accessExpired || u.plexInvitePending) && (
                             <div className="row gap wrap user-access">

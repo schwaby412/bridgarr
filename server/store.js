@@ -44,6 +44,7 @@ const defaults = () => ({
   rules: [],
   settings: {
     newUserRole: 'user', // 'user' = let allowed Plex accounts straight in; 'pending' = admin must approve
+    seerSync: false, // pre-approve everyone with an Overseerr account (synced hourly)
     appriseUrl: '',
     publicBaseUrl: '',
     diskLowGb: 50,

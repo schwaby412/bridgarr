@@ -2,6 +2,11 @@
 
 All notable changes to Bridgarr. Versions follow [semantic versioning](https://semver.org): 1.x updates never need you to change your setup.
 
+## 1.2.2
+
+**New**
+- Settings → Users → **Pre-approve Overseerr users**: everyone with an Overseerr account gets in the first time they sign in with Plex, without waiting for approval. Bridgarr syncs Overseerr's user list every hour, when someone new signs in, and when you press *Sync now*. People waiting for approval who are in Overseerr are approved. Admins and disabled accounts are never changed, nobody is made an admin, and pre-approvals for people removed from Overseerr before they signed in are removed.
+
 ## 1.2.1
 
 **New**

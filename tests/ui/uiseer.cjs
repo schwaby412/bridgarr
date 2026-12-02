@@ -1,0 +1,33 @@
+// Settings → Users: pre-approve Overseerr users.
+const { chromium } = require('playwright');
+const crypto = require('crypto');
+const B = 'http://localhost:5056';
+const pinCookie = (id) => 'bridge_pin=' + encodeURIComponent(id + '.' + crypto.createHmac('sha256', 'test-secret-123').update('pin:' + id).digest('base64url'));
+const check = (label, ok) => console.log(`${ok ? 'PASS' : 'FAIL'} ${label}`);
+(async () => {
+  await fetch('http://localhost:6099/ctl?seerExtra=1');
+  const browser = await chromium.launch();
+  const errors = [];
+  const r = await fetch(B + '/api/auth/plex/check', { method: 'POST', headers: { 'content-type': 'application/json', cookie: pinCookie('steve') }, body: JSON.stringify({ id: 'steve' }) });
+  const cookie = r.headers.get('set-cookie').split(';')[0];
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  const [name, value] = cookie.split('=');
+  await ctx.addCookies([{ name, value, url: B }]);
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await p.goto(B + '/settings?tab=users'); await p.waitForTimeout(1500);
+  const toggle = p.locator('.toggle', { hasText: 'Pre-approve Overseerr users' });
+  check('switch is on the Users tab', (await toggle.count()) === 1);
+  await toggle.click(); await p.waitForTimeout(1500);
+  const summary = await p.locator('.seer-sync').innerText();
+  console.log('summary:', JSON.stringify(summary));
+  check('shows what the sync did', /5 Overseerr users: 4 added\. Checked (just now|\d+ seconds? ago)/.test(summary));
+  check('pre-approved people listed', (await p.locator('tr', { hasText: 'From Overseerr, hasn’t signed in yet' }).count()) === 4);
+  await p.screenshot({ path: 'shots/seer-users.png' });
+  await p.locator('button', { hasText: 'Sync now' }).click(); await p.waitForTimeout(1000);
+  check('Sync now works', /nothing new/.test(await p.locator('.seer-sync').innerText()));
+  await fetch('http://localhost:6099/ctl?seerExtra=0');
+  console.log(errors.length ? 'unexpected errors: [' + errors.join(' | ') + ']' : 'unexpected errors: none');
+  await browser.close();
+})();
