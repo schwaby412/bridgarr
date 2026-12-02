@@ -109,5 +109,21 @@ const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.ur
 ok(about.body.version === pkg.version && about.body.dataVersion === 2, 'about shows the version', JSON.stringify(about.body));
 ok(about.body.repo === null || /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(about.body.repo), 'repo link is a GitHub address (or none before publishing)', String(about.body.repo));
 
+// Front-end files: new versions reach browsers (and Cloudflare) straight after an update.
+{
+  const page = await fetch(B + '/settings');
+  const html = await page.text();
+  const js = html.match(/\/assets\/app\.js\?v=([0-9a-f]{10})/);
+  const css = html.match(/\/assets\/app\.css\?v=([0-9a-f]{10})/);
+  ok(js && css, 'index.html points at versioned app.js and app.css');
+  ok(page.headers.get('cache-control') === 'no-cache', 'index.html is never kept stale');
+  const vjs = await fetch(B + js[0]);
+  ok(vjs.status === 200 && /immutable/.test(vjs.headers.get('cache-control')), 'versioned app.js can be kept forever');
+  const plain = await fetch(B + '/assets/app.js');
+  ok(plain.headers.get('cache-control') === 'no-cache', 'unversioned app.js (old cached pages) is not kept stale');
+  const hash = (await import('node:crypto')).createHash('sha256').update(Buffer.from(await (await fetch(B + '/assets/app.js')).arrayBuffer())).digest('hex').slice(0, 10);
+  ok(hash === js[1], 'the version is the file’s content hash');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
 process.exitCode = fails ? 1 : 0;

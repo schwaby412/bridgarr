@@ -84,16 +84,47 @@ export function inlineScriptHashes(root) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => crypto.createHash('sha256').update(m[1]).digest('base64'));
 }
 
+// app.js and app.css keep the same names from build to build, so index.html points at them with a
+// ?v=<content hash>. Browsers and proxies (Cloudflare) can then keep each version forever and still
+// pick up a new one straight after an update.
+const ASSETS = ['/assets/app.js', '/assets/app.css'];
+
 export function serveStatic(root) {
   const index = path.join(root, 'index.html');
+  let indexCache = { key: '', html: null };
+  const stamp = (f) => {
+    try {
+      const st = fs.statSync(path.join(root, f));
+      return `${st.mtimeMs}:${st.size}`;
+    } catch {
+      return 'missing';
+    }
+  };
+  function versionedIndex() {
+    const key = [index, ...ASSETS].map((f) => stamp(f === index ? 'index.html' : f)).join('|');
+    if (indexCache.key !== key) {
+      let html = fs.readFileSync(index, 'utf8');
+      for (const a of ASSETS) {
+        const file = path.join(root, a);
+        if (!fs.existsSync(file)) continue;
+        const v = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
+        html = html.split(`"${a}"`).join(`"${a}?v=${v}"`);
+      }
+      indexCache = { key, html: Buffer.from(html) };
+    }
+    return indexCache.html;
+  }
+
   return (req, res) => {
     if (!fs.existsSync(index)) {
       res.writeHead(503, { 'Content-Type': 'text/plain' });
       return res.end('Front end not built. Run: npm run build');
     }
+    let url;
     let urlPath;
     try {
-      urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      url = new URL(req.url, 'http://x');
+      urlPath = decodeURIComponent(url.pathname);
     } catch {
       res.writeHead(400, { 'Content-Type': 'text/plain' });
       return res.end('Bad request');
@@ -102,9 +133,16 @@ export function serveStatic(root) {
     const inside = file.startsWith(root + path.sep);
     const target = inside && fs.existsSync(file) && fs.statSync(file).isFile() ? file : index;
     const ext = path.extname(target);
+    if (target === index) {
+      const body = versionedIndex();
+      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Length': body.length, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(body);
+    }
+    const versioned = ASSETS.includes(urlPath) && url.searchParams.has('v');
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': target === index ? 'no-cache' : 'public, max-age=3600',
+      // Unversioned app.js/app.css (an old cached index.html asking) must never be kept stale.
+      'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : ASSETS.includes(urlPath) ? 'no-cache' : 'public, max-age=3600',
       'X-Content-Type-Options': 'nosniff',
     });
     fs.createReadStream(target).pipe(res);

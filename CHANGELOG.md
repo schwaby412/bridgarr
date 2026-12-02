@@ -2,6 +2,11 @@
 
 All notable changes to Bridgarr. Versions follow [semantic versioning](https://semver.org): 1.x updates never need you to change your setup.
 
+## 1.2.3
+
+**Fixed**
+- After an update, browsers and Cloudflare could keep showing the old pages for up to an hour (Ctrl+F5 didn't help behind Cloudflare). Bridgarr now adds the file's version to the address of its scripts and styles, so the new version loads straight away.
+
 ## 1.2.2
 
 **New**
