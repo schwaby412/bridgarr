@@ -10,6 +10,7 @@ const WHAT = {
   prowlarr: 'Indexers',
   bazarr: 'Subtitles',
   lidarr: 'Music requests (optional)',
+  tautulli: 'Watch history and stats (optional)',
 };
 
 function AppForm({ app, onSaved, onCancel }) {

@@ -781,3 +781,28 @@ a.device-link:hover { background: color-mix(in oklab, var(--amb) 12%, var(--seat
 .log-error span { color: var(--err); }
 .edit-request { display: flex; flex-direction: column; gap: 16px; }
 .edit-request .field-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+/* ---------- watch status (Tautulli) ---------- */
+.watch-line { display: flex; flex-direction: column; gap: 4px; }
+.watch-line p { display: flex; align-items: center; gap: 7px; font-size: 14.5px; color: var(--text-2); }
+.watch-line p.watched { color: var(--ok); }
+.watch-line .watch-people { display: block; }
+.watch-mark { position: absolute; top: 8px; left: 8px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #0d1a12; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); pointer-events: none; }
+.watch-progress { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); overflow: hidden; pointer-events: none; }
+.watch-progress i { display: block; height: 100%; background: var(--amb); border-radius: 4px; }
+.watch-inline { color: var(--ok); vertical-align: -2px; }
+
+/* ---------- stats ---------- */
+.my-stats { display: flex; gap: 48px; flex-wrap: wrap; padding: 4px 0 18px; }
+.my-stats > div { display: flex; flex-direction: column; gap: 2px; }
+.my-num { font-family: var(--display); font-size: 64px; line-height: 1; letter-spacing: 0.01em; color: color-mix(in oklab, var(--amb) 40%, var(--text)); }
+.top-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 18px 14px; }
+.top-title { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.top-title .poster { cursor: pointer; }
+.top-rank { position: absolute; top: -6px; left: -6px; z-index: 1; font-family: var(--display); font-size: 30px; line-height: 1; color: var(--text); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
+.people-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+.people-list li { display: flex; align-items: center; gap: 12px; }
+.people-bar { height: 6px; border-radius: 6px; background: var(--seat-2); margin-top: 6px; overflow: hidden; }
+.people-bar i { display: block; height: 100%; background: var(--amb); border-radius: 6px; }
+.cleanup-total { font-size: 16px; }
+.table td .poster { width: 40px; flex: none; }

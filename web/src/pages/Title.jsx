@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { svc, tmdbImage } from '../api.js';
+import { api, relTime, svc, tmdbImage } from '../api.js';
 import { MediaCard, PersonCard, RequestButton, Row, genresOf, titleOf, useMe, useRequestOptions, yearOf } from '../components/media.jsx';
 import Billboard from '../components/billboard.jsx';
 import { ReportModal } from '../components/report.jsx';
@@ -62,6 +62,45 @@ function AdminTools({ type, d }) {
       </button>
       <OpenNative service={service} path={type === 'movie' ? `/movie/${data.tmdbId}` : `/series/${data.titleSlug}`} />
       {search && <InteractiveSearch service={service} item={search} onClose={() => setSearch(null)} />}
+    </div>
+  );
+}
+
+/** "You've watched this", episodes watched, and for admins who in the house has (from Tautulli). */
+function WatchLine({ type, id }) {
+  const { has } = useApp();
+  const { data } = useAsync(() => (has('tautulli') ? api(`/watch/title/${type}/${id}`).catch(() => null) : Promise.resolve(null)), [type, id]);
+  if (!data?.inPlex) return null;
+  const m = data.mine;
+  const ago = (iso) => (iso ? relTime(iso) : '');
+  let mine = null;
+  if (m && type === 'movie') {
+    if (m.watched) mine = <>You've watched this{m.plays > 1 ? ` ${m.plays} times` : ''}, last {ago(m.lastWatched)}</>;
+    else if (m.percent > 0) mine = <>You're {Math.round(m.percent)}% in, last watched {ago(m.lastWatched)}</>;
+  } else if (m && type === 'tv' && m.plays > 0) {
+    const ep = m.lastEpisode?.season ? ` · last S${m.lastEpisode.season} E${m.lastEpisode.episode}, ${ago(m.lastWatched)}` : '';
+    mine = <>You've watched {m.episodesWatched}{data.totalEpisodes ? ` of ${data.totalEpisodes}` : ''} episodes{ep}</>;
+  }
+  const people = data.people || [];
+  if (!mine && !people.length) return null;
+  return (
+    <div className="watch-line">
+      {mine && (
+        <p className={m?.watched || m?.episodesWatched ? 'watched' : ''}>
+          <Icon name={m?.watched ? 'check' : 'play'} size={14} /> {mine}
+        </p>
+      )}
+      {people.length > 0 && (
+        <p className="watch-people muted small">
+          <span>Watched by: </span>
+          {people.map((p, i) => (
+            <span key={p.name} title={p.lastWatched ? `Last watched ${relTime(p.lastWatched)}` : ''}>
+              {i > 0 && ', '}
+              {p.name} {type === 'movie' ? (p.watched ? `✓${p.plays > 1 ? ` ${p.plays}×` : ''}` : 'started') : `${p.episodesWatched} ep${p.episodesWatched === 1 ? '' : 's'}`}
+            </span>
+          ))}
+        </p>
+      )}
     </div>
   );
 }
@@ -131,6 +170,7 @@ export default function Title() {
                   ))}
                 </p>
               )}
+              <WatchLine type={type} id={d.id} />
               <div className="billboard-actions">
                 {trailerKey && (
                   <button className="btn play" onClick={openTrailer}>

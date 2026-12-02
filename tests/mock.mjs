@@ -43,7 +43,7 @@ const movieTitles = [
 const movies = movieTitles.map(([title, year, hasFile], i) => ({
   id: i + 1, title, sortTitle: title.toLowerCase(), year, hasFile, monitored: i !== 3, isAvailable: i !== 15,
   tmdbId: 1000 + i, qualityProfileId: 1, sizeOnDisk: hasFile ? (8 + i) * 1.1e9 : 0, path: `/data/movies/${title} (${year})`,
-  added: iso(-i * 3), overview: `${title} is a film used as sample data for Bridgarr.`,
+  added: i >= 9 ? iso(-400 - i) : iso(-i * 3), overview: `${title} is a film used as sample data for Bridgarr.`,
   images: [{ coverType: 'poster', remoteUrl: poster(6002, title) }],
   movieFile: hasFile ? { quality: { quality: { name: 'Bluray-1080p' } } } : undefined,
   digitalRelease: i === 15 ? iso(3, 0) : i === 13 ? iso(-1, 0) : undefined,
@@ -64,7 +64,7 @@ let downloadClients = {
 // ---------- Sonarr ----------
 const seriesTitles = [['Severance', 2022, 19, 19], ['The Bear', 2022, 38, 28], ['Slow Horses', 2022, 30, 30], ['Shogun', 2024, 10, 10], ['Andor', 2022, 24, 12], ['The Last of Us', 2023, 16, 9], ['Fallout', 2024, 8, 0], ['Silo', 2023, 20, 20], ['Reacher', 2022, 24, 24]];
 const series = seriesTitles.map(([title, year, eps, files], i) => ({
-  id: i + 1, title, sortTitle: title.toLowerCase(), year, monitored: i !== 8, titleSlug: title.toLowerCase().replace(/\W+/g, '-'),
+  id: i + 1, tvdbId: 7000 + i, tmdbId: 8000 + i, title, sortTitle: title.toLowerCase(), year, monitored: i !== 8, titleSlug: title.toLowerCase().replace(/\W+/g, '-'),
   qualityProfileId: 1, network: ['Apple TV+', 'FX', 'Apple TV+', 'FX', 'Disney+', 'HBO', 'Prime Video', 'Apple TV+', 'Prime Video'][i], status: i % 3 ? 'continuing' : 'ended',
   path: `/data/tv/${title}`, added: iso(-i * 5), overview: `${title} is a series used as sample data.`,
   statistics: { episodeCount: eps, episodeFileCount: files, percentOfEpisodes: (files / eps) * 100, sizeOnDisk: files * 2.2e9 },
@@ -106,7 +106,7 @@ const ovMedia = [
 let ovRequests = [
   { id: 1, status: 1, type: 'movie', media: { tmdbId: 945961, mediaType: 'movie', status: 2 }, requestedBy: { id: 2, displayName: 'jamie' }, createdAt: iso(-0.2) },
   { id: 2, status: 2, type: 'tv', media: { tmdbId: 76479, mediaType: 'tv', status: 3 }, seasons: [{ seasonNumber: 3 }, { seasonNumber: 4 }], requestedBy: { id: 1, displayName: 'steve' }, createdAt: iso(-2) },
-  { id: 3, status: 2, type: 'movie', media: { tmdbId: 1184918, mediaType: 'movie', status: 5 }, requestedBy: { displayName: 'alex' }, createdAt: iso(-6) },
+  { id: 3, status: 2, type: 'movie', media: { tmdbId: 1184918, mediaType: 'movie', status: 5, ratingKey: '9002' }, requestedBy: { displayName: 'alex' }, createdAt: iso(-6) },
   { id: 4, status: 3, type: 'movie', media: { tmdbId: 558449, mediaType: 'movie', status: 1 }, requestedBy: { displayName: 'jamie' }, createdAt: iso(-9) },
 ];
 const ovUsers = [{ id: 1, plexId: 111, plexUsername: 'steve', email: 'steve@example.com' }, { id: 2, plexId: 222, plexUsername: 'jamie', email: 'j@example.com' }];
@@ -282,6 +282,17 @@ serve(6001, 'overseerr', '/api/v1', 'OVERSEERRKEY', 'X-Api-Key', [
     return [204];
   }],
   ['GET', /^\/user$/, () => [200, { results: ovUsers }]],
+  ['GET', /^\/media$/, ({ q }) => {
+    const all = [
+      ...movies.filter((m) => m.hasFile).map((m, i) => ({ id: 500 + i, mediaType: 'movie', tmdbId: m.tmdbId, ratingKey: String(5000 + m.id) })),
+      ...series.map((x) => ({ id: 600 + x.id, mediaType: 'tv', tmdbId: x.tmdbId, tvdbId: x.tvdbId, ratingKey: String(6000 + x.id) })),
+      { id: 700, mediaType: 'movie', tmdbId: 693134, ratingKey: '9001' },
+      { id: 701, mediaType: 'tv', tmdbId: 95396, tvdbId: 95396, ratingKey: '9100' },
+      { id: 702, mediaType: 'movie', tmdbId: 1184918, ratingKey: '9002' },
+    ];
+    const skip = Number(q.get('skip') || 0), take = Number(q.get('take') || 20);
+    return [200, { pageInfo: { results: all.length }, results: all.slice(skip, skip + take) }];
+  }],
 ]);
 
 // Debug endpoint to read the call log
@@ -354,7 +365,9 @@ const tvDetail = {
   95396: { name: 'Severance', cert: 'TV-MA', tvdbId: 95396 },
   94997: { name: 'House of the Dragon', cert: 'TV-MA', tvdbId: 371572 },
 };
-const mediaInfoFor = (type, id) => ovMedia.find((x) => x.id === id && x.mediaType === type)?.mediaInfo;
+// Plex rating keys Overseerr knows about (used to match Tautulli history to titles)
+const RK = { 'movie:693134': '9001', 'tv:95396': '9100', 'movie:1184918': '9002' };
+const mediaInfoFor = (type, id) => { const mi = ovMedia.find((x) => x.id === id && x.mediaType === type)?.mediaInfo; return mi && RK[`${type}:${id}`] ? { ...mi, ratingKey: RK[`${type}:${id}`] } : mi; };
 const ovMediaIds = {}; let nextMediaId = 100;
 const withMediaId = (type, id, mi) => (mi ? { ...mi, id: (ovMediaIds[`${type}:${id}`] ||= nextMediaId++) } : undefined);
 const movieCard = (id) => ({ id, mediaType: 'movie', title: tmdbDetail[id].title, releaseDate: tmdbDetail[id].releaseDate, mediaInfo: withMediaId('movie', id, mediaInfoFor('movie', id)) });
@@ -431,7 +444,13 @@ EXTRA.overseerr = [
   ['POST', /^\/issue\/(\d+)\/(resolved|open)$/, ({ match }) => { const i = issues.find((x) => x.id === Number(match[1])); i.status = match[2] === 'resolved' ? 2 : 1; return [200, i]; }],
   ['DELETE', /^\/issue\/(\d+)$/, ({ match }) => { const k = issues.findIndex((x) => x.id === Number(match[1])); issues.splice(k, 1); return [204]; }],
 ];
-for (const r of ovRequests) r.requestedBy.id = ovUsers.find((u) => u.plexUsername === r.requestedBy.displayName)?.id ?? 1;
+for (const r of ovRequests) {
+  const u = ovUsers.find((x) => x.plexUsername === r.requestedBy.displayName);
+  r.requestedBy.id = u?.id ?? 1;
+  if (u) r.requestedBy.plexId = u.plexId;
+}
+// 'alex' has no Bridgarr account but watches on Plex (Tautulli user 333)
+ovRequests.find((r) => r.id === 3).requestedBy.plexId = 333;
 EXTRA.overseerr.push(['GET', /^\/request\/(\d+)$/, ({ match }) => { const r = ovRequests.find((x) => x.id === Number(match[1])); return r ? [200, r] : [404, {}]; }]);
 ovMedia.push({ id: 438631, mediaType: 'movie', title: 'Dune', releaseDate: '2021-09-15', mediaInfo: { status: 5 } });
 
@@ -498,3 +517,49 @@ EXTRA.overseerr = EXTRA.overseerr.map(([m, re, fn]) => [m, re, (ctx) => {
   return [st, body];
 }]);
 ovMedia.forEach((o) => { o.genreIds = GENRE_IDS[o.mediaType]; });
+
+// ---------- Tautulli (port 6007; key goes in ?apikey=) ----------
+{
+  const T = (daysAgo) => Math.floor((Date.now() - daysAgo * 86400000) / 1000);
+  const users = { 111: 'steve', 222: 'jamie', 333: 'alex' };
+  const H = [];
+  const mv = (user, rk, title, daysAgo, watched, pct) => H.push({ user_id: user, user: users[user], friendly_name: users[user], media_type: 'movie', rating_key: rk, title, full_title: title, date: T(daysAgo), started: T(daysAgo), stopped: T(daysAgo) + 7200, watched_status: watched, percent_complete: pct });
+  const ep = (user, show, rk, season, episode, daysAgo, watched) => H.push({ user_id: user, user: users[user], friendly_name: users[user], media_type: 'episode', rating_key: rk, grandparent_rating_key: show, parent_media_index: season, media_index: episode, title: `Episode ${episode}`, grandparent_title: 'Show', date: T(daysAgo), started: T(daysAgo), stopped: T(daysAgo) + 3000, watched_status: watched, percent_complete: watched ? 98 : 40 });
+  mv(111, '9001', 'Dune: Part Two', 20, 1, 99); mv(111, '9001', 'Dune: Part Two', 2, 1, 97);
+  mv(111, '5001', 'Dune: Part Two', 3, 1, 100); mv(111, '5002', 'Oppenheimer', 1, 0.5, 45);
+  ep(111, '9100', '9101', 1, 1, 6, 1); ep(111, '9100', '9102', 1, 2, 5, 1); ep(111, '9100', '9103', 1, 3, 4, 1); ep(111, '9100', '9104', 1, 4, 1, 0);
+  ep(111, '6002', '6201', 1, 1, 9, 1);
+  mv(222, '5005', 'Furiosa', 7, 1, 100); mv(222, '9001', 'Dune: Part Two', 30, 0.5, 30);
+  mv(333, '9002', 'Requested movie', 2, 1, 100);
+  const radarrRk = movies.filter((m) => m.hasFile).map((m) => ({ rk: String(5000 + m.id), m }));
+  // last played per Plex item (all users): a few recent, some long ago, some never
+  const lastPlayed = (i) => (i % 4 === 0 ? null : i % 4 === 1 ? T(500) : i % 4 === 2 ? T(10) : T(200));
+  const libMovies = radarrRk.map(({ rk, m }, i) => ({ rating_key: rk, title: m.title, year: m.year, last_played: lastPlayed(i), play_count: lastPlayed(i) ? 3 : 0 }));
+  const libShows = series.map((x, i) => ({ rating_key: String(6000 + x.id), title: x.title, year: x.year, last_played: lastPlayed(i), play_count: lastPlayed(i) ? 9 : 0 }));
+  const ok = (data) => ({ response: { result: 'success', message: null, data } });
+  http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const send = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+    log.push({ svc: 'tautulli', method: req.method, path: u.pathname + u.search.replace(/apikey=[^&]*/, 'apikey=***') });
+    if (u.pathname !== '/api/v2') return send(404, {});
+    if (u.searchParams.get('apikey') !== 'TAUTULLIKEY') return send(401, { response: { result: 'error', message: 'Invalid apikey', data: {} } });
+    const q = u.searchParams; const cmd = q.get('cmd');
+    if (cmd === 'get_tautulli_info') return send(200, ok({ tautulli_version: 'v2.15.1' }));
+    if (cmd === 'get_history') {
+      let rows = H.slice().sort((a, b) => b.date - a.date);
+      if (q.get('user_id')) rows = rows.filter((h) => String(h.user_id) === q.get('user_id'));
+      if (q.get('rating_key')) rows = rows.filter((h) => h.rating_key === q.get('rating_key'));
+      if (q.get('grandparent_rating_key')) rows = rows.filter((h) => h.grandparent_rating_key === q.get('grandparent_rating_key'));
+      return send(200, ok({ recordsFiltered: rows.length, recordsTotal: H.length, data: rows.slice(0, Number(q.get('length') || 25)) }));
+    }
+    if (cmd === 'get_home_stats') return send(200, ok([
+      { stat_id: 'top_movies', rows: [{ rating_key: '9001', title: 'Dune: Part Two', total_plays: 4 }, { rating_key: '5005', title: 'Furiosa', total_plays: 1 }, { rating_key: '777777', title: 'Not in Overseerr', total_plays: 9 }] },
+      { stat_id: 'top_tv', rows: [{ rating_key: '9100', title: 'Severance', total_plays: 5 }] },
+      { stat_id: 'top_users', rows: [{ user: 'steve', friendly_name: 'steve', user_id: 111, total_plays: 9, total_duration: 36000 }, { user: 'jamie', friendly_name: 'jamie', user_id: 222, total_plays: 2, total_duration: 7200 }] },
+    ]));
+    if (cmd === 'get_user_watch_time_stats') return send(200, ok([{ query_days: Number(q.get('query_days')), total_plays: q.get('user_id') === '111' ? 9 : 2, total_time: q.get('user_id') === '111' ? 36000 : 7200 }]));
+    if (cmd === 'get_libraries') return send(200, ok([{ section_id: '1', section_name: 'Movies', section_type: 'movie' }, { section_id: '2', section_name: 'TV Shows', section_type: 'show' }, { section_id: '3', section_name: 'Music', section_type: 'artist' }]));
+    if (cmd === 'get_library_media_info') return send(200, ok({ recordsFiltered: 0, data: q.get('section_id') === '1' ? libMovies : q.get('section_id') === '2' ? libShows : [] }));
+    return send(200, { response: { result: 'error', message: `Unknown cmd ${cmd}`, data: {} } });
+  }).listen(6007, () => console.log('tautulli mock on :6007'));
+}

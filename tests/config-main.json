@@ -31,6 +31,11 @@
       "url": "http://localhost:6006",
       "apiKey": "LIDARRKEY",
       "publicUrl": "https://lidarr.example.lan"
+    },
+    "tautulli": {
+      "url": "http://localhost:6007",
+      "apiKey": "TAUTULLIKEY",
+      "publicUrl": "https://tautulli.example.lan"
     }
   },
   "auth": {

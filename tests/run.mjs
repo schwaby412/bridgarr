@@ -12,14 +12,14 @@ import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const API_SUITES = ['core', 'api', 'features', 'security', 'invites', 'setup', 'restore', 'requests'];
-const UI_SUITES = ['ui/uitest.cjs', 'ui/uitest2.cjs|core,api', 'ui/uitest3.cjs', 'ui/uitrailer.cjs', 'ui/uiinvite.cjs', 'ui/uisetup.cjs', 'ui/uiabout.cjs', 'ui/uilogin.cjs', 'ui/uiedit.cjs'];
+const API_SUITES = ['core', 'api', 'features', 'security', 'invites', 'setup', 'restore', 'requests', 'watch'];
+const UI_SUITES = ['ui/uitest.cjs', 'ui/uitest2.cjs|core,api', 'ui/uitest3.cjs', 'ui/uitrailer.cjs', 'ui/uiinvite.cjs', 'ui/uisetup.cjs', 'ui/uiabout.cjs', 'ui/uilogin.cjs', 'ui/uiedit.cjs', 'ui/uiwatch.cjs'];
 const args = process.argv.slice(2);
 const wantUi = args.includes('--ui');
 const verbose = args.includes('--verbose');
 const scripts = args.filter((a) => a.endsWith('.cjs')); // e.g. ui/readme.cjs: just that browser script
 const only = args.filter((a) => !a.startsWith('--') && !a.endsWith('.cjs'));
-const PORTS = [5056, 5057, 5058, 6095, 6001, 6002, 6003, 6004, 6005, 6006, 6010, 6097, 6099, 6098, 6096];
+const PORTS = [5056, 5057, 5058, 6095, 6007, 6001, 6002, 6003, 6004, 6005, 6006, 6010, 6097, 6099, 6098, 6096];
 
 const portOpen = (port) =>
   new Promise((res) => {
@@ -50,7 +50,7 @@ async function withServices(fn) {
   };
   const procs = [start('mock', 'mock.mjs')];
   try {
-    await waitPorts([6001, 6002, 6003, 6004, 6005, 6006, 6010, 6097, 6099]);
+    await waitPorts([6001, 6002, 6003, 6004, 6005, 6006, 6007, 6010, 6097, 6099]);
     procs.push(start('bridge-main', 'harness.mjs', { BRIDGE_CONFIG: path.join(here, 'config-main.json'), BRIDGE_DATA: path.join(tmp, 'main/bridge-data.json'), TT_PORT: '6098' }));
     procs.push(start('bridge-network', 'harness.mjs', { BRIDGE_CONFIG: path.join(here, 'config-network.json'), BRIDGE_DATA: path.join(tmp, 'network/bridge-data.json'), TT_PORT: '6096' }));
     // A brand-new install: no config.json at all.

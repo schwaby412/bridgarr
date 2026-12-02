@@ -23,6 +23,7 @@ import Person from './pages/Person.jsx';
 import Join from './pages/Join.jsx';
 import Welcome from './pages/Welcome.jsx';
 import Setup from './pages/Setup.jsx';
+import Stats from './pages/Stats.jsx';
 
 const ROUTES = [
   { path: '/', label: 'Dashboard', icon: 'home', el: Dashboard },
@@ -33,6 +34,7 @@ const ROUTES = [
   { path: '/library', label: 'Library', icon: 'library', el: Library },
   { path: '/activity', label: 'Activity', icon: 'download', el: Activity },
   { path: '/calendar', label: 'Calendar', icon: 'calendar', el: Calendar },
+  { path: '/stats', label: 'Stats', icon: 'chart', el: Stats, needs: 'tautulli' },
   { path: '/health', label: 'Health', icon: 'pulse', el: Health, admin: true },
   { path: '/settings', label: 'Settings', icon: 'settings', el: Settings, admin: true },
   { path: '/account', label: 'Account', icon: 'user', el: Account, hidden: true },

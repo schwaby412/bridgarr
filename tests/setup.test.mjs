@@ -44,7 +44,7 @@ ok(me.body.setupPending === true && me.body.owner, 'owner sees the rest of setup
 
 // --- apps ---
 let apps = (await call('/api/apps', { cookie: A })).body.apps;
-ok(apps.length === 6 && apps.every((a) => !a.configured && !a.locked), 'no apps yet');
+ok(apps.length === 7 && apps.every((a) => !a.configured && !a.locked), 'no apps yet');
 ok(!JSON.stringify(apps).includes('apiKey"'), 'API keys never sent to the browser');
 let t = await call('/api/apps/radarr/test', { cookie: A, method: 'POST', body: { url: 'http://localhost:6002', apiKey: 'RADARRKEY' } });
 ok(t.body.ok === true && t.body.version, 'test connection works', JSON.stringify(t.body));

@@ -2,6 +2,16 @@
 
 All notable changes to Bridgarr. Versions follow [semantic versioning](https://semver.org): 1.x updates never need you to change your setup.
 
+## 1.2.0
+
+**New: Tautulli (optional)**
+- Connect Tautulli in Settings → Apps to see watch status across Bridgarr. Everyone sees only their own history; admins see everyone's.
+- Title pages say whether you've watched it, how far you got through a show, and (admins) who else has.
+- Library marks what you've watched and how far into a show you are, with Watched, Unwatched and In progress filters.
+- Requests show whether the person who asked for something has watched it yet.
+- New Stats page: your plays and hours, the most watched movies and shows for a week, month, 3 months or year, and (admins) the most active people.
+- Not watched lately (admins, on Stats): movies or shows nobody has played in 3, 6, 12 or 24 months, with their size, so you can decide what to delete. Titles added recently are left out.
+
 ## 1.1.0
 
 **New**

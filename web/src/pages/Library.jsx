@@ -402,6 +402,24 @@ function BulkBar({ kind, ids, profiles, onDone, onClear }) {
 }
 
 // ---------- page ----------
+/** Watched check, or a progress line for something you've started. */
+function WatchMark({ w }) {
+  if (!w) return null;
+  if (w.done)
+    return (
+      <span className="watch-mark" title="You've watched this">
+        <Icon name="check" size={13} strokeWidth={2.6} />
+      </span>
+    );
+  if (w.pct > 0)
+    return (
+      <span className="watch-progress" title={w.eps ? `${w.eps} episodes watched` : `${w.pct}% watched`}>
+        <i style={{ width: `${w.pct}%` }} />
+      </span>
+    );
+  return null;
+}
+
 export default function Library() {
   const { has, user, me, setMe } = useApp();
   const available = Object.keys(KINDS).filter((k) => has(KINDS[k].service));
@@ -417,6 +435,22 @@ export default function Library() {
   const def = KINDS[kind] || KINDS.movies;
 
   const savePrefs = async (p) => setMe({ ...me, prefs: await api('/me/prefs', { method: 'PUT', body: p }) });
+
+  // Your own watch status from Tautulli, keyed by TMDB id (movies) and TVDB/TMDB id (shows).
+  const { data: watched } = useAsync(() => (has('tautulli') ? api('/watch/library').catch(() => null) : Promise.resolve(null)), []);
+  const watchOf = (x) => {
+    if (!watched) return null;
+    if (kind === 'movies') {
+      const w = watched.movies?.[x.tmdbId];
+      return w ? { done: !!w.w, pct: w.w ? 100 : w.p } : { done: false, pct: 0 };
+    }
+    if (kind === 'series') {
+      const eps = (watched.shows?.[`tvdb:${x.tvdbId}`] || watched.shows?.[`tmdb:${x.tmdbId}`])?.eps || 0;
+      const have = x.statistics?.episodeFileCount || 0;
+      return { done: eps > 0 && eps >= have, pct: have ? Math.min(100, Math.round((eps / have) * 100)) : 0, eps };
+    }
+    return null;
+  };
 
   const { data, error, loading, reload } = useAsync(async () => {
     if (!has(def.service)) return null;
@@ -436,6 +470,9 @@ export default function Library() {
         if (filter === 'have') return label === 'Downloaded' || label === 'Complete';
         if (filter === 'monitored') return x.monitored;
         if (filter === 'unmonitored') return !x.monitored;
+        if (filter === 'watched') return watchOf(x)?.done;
+        if (filter === 'unwatched') return watchOf(x) && !watchOf(x).done && !watchOf(x).pct;
+        if (filter === 'inprogress') return watchOf(x) && !watchOf(x).done && watchOf(x).pct > 0;
         return true;
       });
     const by = {
@@ -445,7 +482,7 @@ export default function Library() {
       size: (a, b) => sizeOf(b) - sizeOf(a),
     };
     return [...list].sort(by[sort]);
-  }, [data, text, filter, sort, kind]);
+  }, [data, text, filter, sort, kind, watched]);
 
   if (!available.length) return <NotConfigured name="Radarr, Sonarr or Lidarr" />;
   const tabs = available.map((k) => ({ id: k, label: KINDS[k].label, count: kind === k ? data?.items?.length : undefined }));
@@ -478,6 +515,13 @@ export default function Library() {
           <option value="missing">Missing</option>
           <option value="monitored">Monitored</option>
           <option value="unmonitored">Unmonitored</option>
+          {watched && kind !== 'music' && (
+            <>
+              <option value="unwatched">Not watched by me</option>
+              <option value="inprogress">Started</option>
+              <option value="watched">Watched by me</option>
+            </>
+          )}
         </select>
         <select value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="title">Name</option>
@@ -546,7 +590,9 @@ export default function Library() {
                             <input type="checkbox" readOnly checked={picking.has(x.id)} />
                           </td>
                         )}
-                        <td className="row-title">{nameOf(x)}</td>
+                        <td className="row-title">
+                          {nameOf(x)} {watchOf(x)?.done && <Icon name="check" size={13} className="watch-inline" title="Watched" />}
+                        </td>
                         <td className="muted">{x.year || '—'}</td>
                         <td>
                           <Badge kind={k}>{label}</Badge>
@@ -573,6 +619,7 @@ export default function Library() {
                         <span className="row-title">{nameOf(x)}</span>
                         <span className="muted">{x.year || ''}</span>
                         <Badge kind={k}>{label}</Badge>
+                        {watchOf(x)?.done && <Badge kind="ok">Watched</Badge>}
                       </div>
                       <div className="muted small">
                         {profileName(x.qualityProfileId)} · {formatBytes(sizeOf(x))}
@@ -593,6 +640,7 @@ export default function Library() {
                   <div key={x.id} className={`media-card${picking?.has(x.id) ? ' picked' : ''}`}>
                     <div className="poster-wrap">
                       <Poster src={posterOf(x)} alt={nameOf(x)} onClick={() => open(x)} />
+                      <WatchMark w={watchOf(x)} />
                       {picking && <input className="pick-box" type="checkbox" readOnly checked={picking.has(x.id)} onClick={() => togglePick(x)} />}
                     </div>
                     <div className="media-meta">

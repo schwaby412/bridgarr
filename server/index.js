@@ -10,6 +10,7 @@ import { createStore } from './store.js';
 import { createUsers, HttpError } from './users.js';
 import { createPin, pinToken, plexUserFor } from './plex.js';
 import { createInvites } from './invites.js';
+import { createWatch, tautulliCall } from './watch.js';
 import { isAllowedForUser } from './policy.js';
 import { createRouter } from './router.js';
 import { sendJson, readBody, createSessions, serveStatic, inlineScriptHashes } from './http.js';
@@ -107,6 +108,14 @@ async function overseerrUserId(user) {
 
 async function serviceStatus(s) {
   const started = Date.now();
+  if (s.id === 'tautulli') {
+    try {
+      const info = await tautulliCall(s, 'get_tautulli_info');
+      return { id: s.id, label: s.label, up: true, latencyMs: Date.now() - started, version: info?.tautulli_version || null };
+    } catch (e) {
+      return { id: s.id, label: s.label, up: false, latencyMs: Date.now() - started, error: e.message.replace(/^Tautulli: /, '') };
+    }
+  }
   try {
     const r = await fetch(`${s.url}${s.apiBase}${s.statusPath}`, {
       headers: { [s.keyHeader]: s.apiKey, Accept: 'application/json' },
@@ -125,6 +134,7 @@ const allStatuses = () => Promise.all(Object.values(cfg.services).map(serviceSta
 const content = createContentFilter((p) => request('overseerr', p));
 const music = createMusic({ store, users, notifier, lidarr: (p, o) => request('lidarr', p, o) });
 const invites = createInvites({ cfg, store, users, notifier });
+const watch = createWatch({ cfg, request, content });
 const monitor = createMonitor({ cfg, store, notifier, users, getStatus: allStatuses, callJson, request, content });
 
 // ---------- who is calling ----------
@@ -508,6 +518,13 @@ r.post('/api/requests/:id/edit', async ({ params, body = {} }) => {
   return { request: created, replaced: true };
 }, { auth: 'admin' });
 
+// watch history (Tautulli)
+r.get('/api/watch/title/:type/:id', ({ user, params }) => (watch.enabled() ? watch.title(user, params.type, params.id) : { enabled: false }));
+r.get('/api/watch/library', ({ user }) => (watch.enabled() ? watch.library(user) : { movies: {}, shows: {} }));
+r.post('/api/watch/requests', ({ user, body }) => (watch.enabled() ? watch.requests(user, body?.items) : {}));
+r.get('/api/watch/stats', ({ user, url }) => watch.stats(user, url.searchParams.get('days')));
+r.get('/api/watch/cleanup', ({ url }) => watch.cleanup(url.searchParams.get('type'), url.searchParams.get('months')), { auth: 'admin' });
+
 // music requests (Lidarr)
 r.get('/api/music/search', ({ url }) => music.search(url.searchParams.get('term')));
 r.get('/api/music/requests', ({ user }) => music.list(user));
@@ -689,6 +706,7 @@ r.post('/api/hooks/:source/:token', ({ params, body }) => {
 
 // ---------- proxy: /api/svc/<service>/<path under that service's API base> ----------
 async function proxy(req, res, url, user, service, subPath) {
+  if (service === 'tautulli') return sendJson(res, 404, { error: 'Tautulli is used through Bridgarr’s own pages' });
   const svc = cfg.services[service];
   if (!svc) return sendJson(res, 404, { error: `${service} is not configured` });
   const method = req.method.toUpperCase();

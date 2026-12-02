@@ -85,6 +85,28 @@ function PartialApproveModal({ r, title, onClose, onDone }) {
   );
 }
 
+/** Whether the requester has watched it (from Tautulli). */
+function WatchBadge({ w, type }) {
+  const when = w.lastWatched ? `, ${relTime(w.lastWatched)}` : '';
+  if (type === 'tv') {
+    if (w.episodesWatched > 0)
+      return (
+        <Badge kind="ok" title={`Last watched${when}`}>
+          <Icon name="check" size={12} /> Watched {w.episodesWatched} episode{w.episodesWatched === 1 ? '' : 's'}
+        </Badge>
+      );
+    return w.plays > 0 ? <Badge kind="info">Started watching</Badge> : <Badge kind="neutral">Not watched yet</Badge>;
+  }
+  if (w.watched)
+    return (
+      <Badge kind="ok" title={`Last watched${when}`}>
+        <Icon name="check" size={12} /> Watched{w.plays > 1 ? ` ${w.plays}×` : ''}
+      </Badge>
+    );
+  if (w.percent > 0) return <Badge kind="info">{Math.round(w.percent)}% watched</Badge>;
+  return <Badge kind="neutral">Not watched yet</Badge>;
+}
+
 /** Edit a pending request: seasons, 4K or standard, server, quality profile, folder, requester. */
 function EditRequestModal({ r, title, onClose, onDone }) {
   const { data, error } = useAsync(() => api(`/requests/${r.id}/edit`), [r.id]);
@@ -234,7 +256,7 @@ function EditRequestModal({ r, title, onClose, onDone }) {
   );
 }
 
-function RequestRow({ r, isAdmin, note, onChanged }) {
+function RequestRow({ r, isAdmin, note, watch, onChanged }) {
   const d = useTmdbTitle(r.media);
   const [busy, run] = useAction();
   const [modal, setModal] = useState(null);
@@ -261,6 +283,7 @@ function RequestRow({ r, isAdmin, note, onChanged }) {
           {r.is4k && <Badge kind="info">4K</Badge>}
           <Badge kind={rk}>{rs}</Badge>
           {ms && r.status !== 1 && <Badge kind={mk}>{ms}</Badge>}
+          {watch && <WatchBadge w={watch} type={r.type} />}
         </div>
         {r.status === 3 && note?.reason && <div className="small warn-text">Reason: {note.reason}</div>}
       </div>
@@ -301,11 +324,19 @@ function RequestRow({ r, isAdmin, note, onChanged }) {
 }
 
 function VideoRequests() {
-  const { user } = useApp();
+  const { user, has } = useApp();
   const [filter, setFilter] = useQueryParam('filter', 'all');
   const { data, error, loading, reload } = useAsync(async () => {
     const [list, notes] = await Promise.all([svc('overseerr', '/request', { query: { take: 50, skip: 0, sort: 'added', filter } }), api('/requests/notes').catch(() => ({}))]);
-    return { list, notes };
+    // With Tautulli: has the person who asked for each title watched it since it arrived?
+    let watched = {};
+    if (has('tautulli')) {
+      const items = (list?.results || [])
+        .filter((r) => r.media?.ratingKey || r.media?.ratingKey4k)
+        .map((r) => ({ id: r.id, type: r.type, ratingKey: r.media.ratingKey, ratingKey4k: r.media.ratingKey4k, plexId: r.requestedBy?.plexId }));
+      if (items.length) watched = await api('/watch/requests', { method: 'POST', body: { items } }).catch(() => ({}));
+    }
+    return { list, notes, watched };
   }, [filter]);
   const tabs = ['all', 'pending', 'approved', 'processing', 'available', 'unavailable'].map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }));
   return (
@@ -317,7 +348,7 @@ function VideoRequests() {
       ) : data?.list?.results?.length ? (
         <ul className="request-list">
           {data.list.results.map((r) => (
-            <RequestRow key={r.id} r={r} isAdmin={user.isAdmin} note={data.notes[r.id]} onChanged={() => reload(true)} />
+            <RequestRow key={r.id} r={r} isAdmin={user.isAdmin} note={data.notes[r.id]} watch={data.watched[r.id]} onChanged={() => reload(true)} />
           ))}
         </ul>
       ) : (

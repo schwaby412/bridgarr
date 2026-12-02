@@ -10,6 +10,8 @@ export const SERVICE_DEFS = {
   prowlarr: { label: 'Prowlarr', apiBase: '/api/v1', keyHeader: 'X-Api-Key', statusPath: '/system/status' },
   bazarr: { label: 'Bazarr', apiBase: '/api', keyHeader: 'X-API-KEY', statusPath: '/system/status' },
   lidarr: { label: 'Lidarr', apiBase: '/api/v1', keyHeader: 'X-Api-Key', statusPath: '/system/status' },
+  // Tautulli takes its key as ?apikey= and is only called through server/watch.js.
+  tautulli: { label: 'Tautulli', apiBase: '/api/v2', keyHeader: null, statusPath: null },
 };
 
 // Installs from before the rename keep their bridge-data.json.

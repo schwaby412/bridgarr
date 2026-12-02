@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SERVICE_DEFS, applyServices } from './config.js';
 import { HttpError } from './users.js';
+import { tautulliCall } from './watch.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -19,8 +20,9 @@ const KEY_HELP = {
   prowlarr: 'Prowlarr → Settings → General → API Key',
   bazarr: 'Bazarr → Settings → General → Security → API Key',
   lidarr: 'Lidarr → Settings → General → API Key',
+  tautulli: 'Tautulli → Settings → Web Interface → API (tick Enable API, then copy the key)',
 };
-const PORT_HINT = { overseerr: 5055, radarr: 7878, sonarr: 8989, prowlarr: 9696, bazarr: 6767, lidarr: 8686 };
+const PORT_HINT = { overseerr: 5055, radarr: 7878, sonarr: 8989, prowlarr: 9696, bazarr: 6767, lidarr: 8686, tautulli: 8181 };
 
 export function createSetup({ cfg, store, users }) {
   const d = store.data;
@@ -122,6 +124,16 @@ export function createSetup({ cfg, store, users }) {
     if (!url) throw new HttpError(400, 'Enter the address first');
     if (!apiKey) throw new HttpError(400, 'Enter the API key first');
     const started = Date.now();
+    if (id === 'tautulli') {
+      try {
+        const info = await tautulliCall({ url, apiKey }, 'get_tautulli_info');
+        return { ok: true, version: info?.tautulli_version || null, latencyMs: Date.now() - started };
+      } catch (e) {
+        if (e.upstreamStatus === 401 || /invalid apikey/i.test(e.message)) return { ok: false, error: 'Tautulli answered, but rejected the API key. Check that Enable API is ticked in Tautulli.' };
+        if (e.upstreamStatus) return { ok: false, error: `Tautulli answered with HTTP ${e.upstreamStatus}. Is this the right app and port?` };
+        return { ok: false, error: `Couldn't reach Tautulli. Check the address, and that Bridgarr's container can reach that machine.` };
+      }
+    }
     let r;
     try {
       r = await fetch(`${url}${def.apiBase}${def.statusPath}`, { headers: { [def.keyHeader]: apiKey, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });

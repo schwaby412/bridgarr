@@ -111,5 +111,5 @@ export function createContentFilter(overseerrGet) {
 
   const allowedFor = async (mediaType, id, max) => allowed(await certFor(mediaType, id), max);
 
-  return { apply, checkRequest, allowedFor };
+  return { apply, checkRequest, allowedFor, filterTmdbList };
 }

@@ -15,7 +15,7 @@
   <a href="CHANGELOG.md"><b>Changelog</b></a>
 </p>
 
-Bridgarr is one web app in front of your Plex media server and the apps behind it: **Overseerr, Radarr, Sonarr, Prowlarr, Bazarr and Lidarr**. Your apps keep doing the work. Bridgarr gives you and the people you share with one place to browse, request and keep track of things, and gives you what those apps don't have together: **one set of accounts**, **invite links that add friends to your Plex server**, and **one place for notifications**.
+Bridgarr is one web app in front of your Plex media server and the apps behind it: **Overseerr, Radarr, Sonarr, Prowlarr, Bazarr and Lidarr**, plus **Tautulli** for watch history. Your apps keep doing the work. Bridgarr gives you and the people you share with one place to browse, request and keep track of things, and gives you what those apps don't have together: **one set of accounts**, **invite links that add friends to your Plex server**, and **one place for notifications**.
 
 It runs as a single Docker container with no database, and sets itself up from the browser.
 
@@ -122,6 +122,7 @@ Adding Bridgarr to a dashboard like Homepage, Homarr or Unraid? Use [`docs/image
 | Library | Movies, series and music. Poster/rows/overview views (remembered per user), stats, bulk select (monitor, profile, search, delete), detail with interactive search, rename preview, subtitles | Everyone (actions: admins) |
 | Activity | Combined download queue (refreshes every 10 s) with remove / blocklist; combined history | Queue: everyone; actions and history: admins |
 | Calendar | Upcoming episodes, movie releases and albums, two weeks at a time | Everyone |
+| Stats | With Tautulli: your plays and hours, most watched movies and shows, most active people, and **Not watched lately** (titles nobody has played in months, with their size) | Everyone (people and cleanup: admins) |
 | Health | Health checks from every app, jobs running and coming up, available updates, disk space, indexer back-offs, Bazarr wanted lists, **security check** | Admins |
 | Settings | Searchable. Users, **Invites**, **Apps**, Notifications, Indexers, Quality profiles, Download clients, Root folders, Subtitles, **About & backup** (version, updates, backup, restore, server messages), links to native settings | Admins |
 | Account | Profile, following, hidden titles, your own notification channels and what to be told about, sign out everywhere | Everyone |
@@ -206,6 +207,8 @@ Every channel has a **Test** button. *Recent notifications* shows the last 100 n
 
 **Content limits.** On Settings → Users, give any non-admin a maximum rating: Kids (G/TV-G), Family (PG/TV-PG), Teens (PG-13/TV-14) or Adults (R/TV-MA). Titles above it — and titles with no US rating — disappear from Explore, search, title pages, collections, library, calendar and queue for that person, and they can't request them. This filters Bridgarr only; set Plex's own restrictions for playback.
 
+**Watch status (Tautulli).** Add Tautulli in Settings → Apps (address on port 8181; API key under Tautulli *Settings → Web Interface → API*, with *Enable API* ticked). Title pages, the library and the Requests page then show what's been watched, and the Stats page appears. People see only their own history; admins see everyone's. Bridgarr matches Plex items to titles through Overseerr, so Overseerr needs to be connected too.
+
 **Music (Lidarr).** Add Lidarr to the config and you get a Music tab in Library, albums in the calendar, music in the queue, Lidarr health and webhooks, and music requests: users request an artist, admins approve, Bridgarr adds it to Lidarr (first quality profile, metadata profile and root folder) and starts the album search. Admins' own requests are added straight away.
 
 **Backup and restore.** Settings → *About & backup*. See [Backup and restore](#backup-and-restore).
@@ -279,7 +282,7 @@ Settings → *About & backup* → **Download backup** makes one zip with fresh b
 
 Everything on the setup screen can instead come from `config/config.json` (see `config/config.example.json`) or environment variables, which suits Unraid templates and infrastructure-as-code. Apps set this way show as *Set in config.json* in Settings and can't be changed from the UI.
 
-`PORT`, `SESSION_SECRET`, `SECURE_COOKIES`, `ALLOWED_HOSTS`, `ALLOWED_ORIGINS`, `<SERVICE>_URL`, `<SERVICE>_API_KEY`, `<SERVICE>_PUBLIC_URL` (service = `OVERSEERR`, `RADARR`, `SONARR`, `LIDARR`, `PROWLARR`, `BAZARR`), `PLEX_SERVER_ID`, `PLEX_TOKEN`, `BRIDGARR_ADMINS`, `BRIDGARR_USERS` (comma-separated), `ALLOW_SERVER_USERS`, `LOCAL_ADMIN_PASSWORD`, `TRUSTED_HEADER`, `TRUSTED_EMAIL_HEADER`, `TRUSTED_PROXIES`, `TRUSTED_NETWORKS`, `TRUSTED_NETWORK_USER`, `BRIDGARR_CONFIG` (path to config file), `BRIDGARR_DATA` (path to the data file; defaults to `bridgarr-data.json` next to the config), `PUID`, `PGID`.
+`PORT`, `SESSION_SECRET`, `SECURE_COOKIES`, `ALLOWED_HOSTS`, `ALLOWED_ORIGINS`, `<SERVICE>_URL`, `<SERVICE>_API_KEY`, `<SERVICE>_PUBLIC_URL` (service = `OVERSEERR`, `RADARR`, `SONARR`, `LIDARR`, `PROWLARR`, `BAZARR`, `TAUTULLI`), `PLEX_SERVER_ID`, `PLEX_TOKEN`, `BRIDGARR_ADMINS`, `BRIDGARR_USERS` (comma-separated), `ALLOW_SERVER_USERS`, `LOCAL_ADMIN_PASSWORD`, `TRUSTED_HEADER`, `TRUSTED_EMAIL_HEADER`, `TRUSTED_PROXIES`, `TRUSTED_NETWORKS`, `TRUSTED_NETWORK_USER`, `BRIDGARR_CONFIG` (path to config file), `BRIDGARR_DATA` (path to the data file; defaults to `bridgarr-data.json` next to the config), `PUID`, `PGID`.
 
 If you list admins in `auth.admins` or set `localAdminPassword`, the setup screen is skipped.
 
@@ -336,6 +339,7 @@ server/
   policy.js       what non-admins may call through the proxy
   content.js      content limits (rating filters)
   music.js        music requests -> Lidarr
+  watch.js        watch status and stats from Tautulli
   backup.js       backup-everything zip
   ip.js           CIDR matching for trusted proxies/networks
   security.js     CSRF/origin + Host checks, security headers, rate limits, SSRF guard, security check
