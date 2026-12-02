@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // Security regression tests.
 import { createHmac } from 'node:crypto';
 const B = 'http://localhost:5056';
@@ -104,7 +105,9 @@ ok(logs.body.lines.some((l) => /listening on :5056/.test(l.msg)), 'server messag
 ok(!JSON.stringify(logs.body).includes('OVERSEERRKEY'), 'server messages contain no API keys');
 ok((await call('/api/logs', { cookie: J })).status === 403, 'server messages are admin-only');
 const about = await call('/api/about', { cookie: A });
-ok(about.body.version === '1.0.0' && about.body.repo === null && about.body.dataVersion === 2, 'about shows version; no repo until published', JSON.stringify(about.body));
+const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+ok(about.body.version === pkg.version && about.body.dataVersion === 2, 'about shows the version', JSON.stringify(about.body));
+ok(about.body.repo === null || /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(about.body.repo), 'repo link is a GitHub address (or none before publishing)', String(about.body.repo));
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
 process.exitCode = fails ? 1 : 0;
