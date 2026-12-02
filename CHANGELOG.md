@@ -2,6 +2,11 @@
 
 All notable changes to Bridgarr. Versions follow [semantic versioning](https://semver.org): 1.x updates never need you to change your setup.
 
+## 1.2.4
+
+**New**
+- Bazarr on the Health page's Updates card: its version and whether a newer release is out. Betas are only offered if you're already running one.
+
 ## 1.2.3
 
 **Fixed**

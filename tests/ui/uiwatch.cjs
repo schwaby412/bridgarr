@@ -71,6 +71,9 @@ async function login(browser, who) {
   const upd = await p.locator('.card', { hasText: 'Updates' }).locator('.list-row', { hasText: 'Tautulli' }).innerText().catch(() => '');
   console.log('health updates row:', JSON.stringify(upd));
   check('health shows Tautulli update', /v2\.15\.1/.test(upd) && /Update/.test(upd));
+  const baz = await p.locator('.card', { hasText: 'Updates' }).locator('.list-row', { hasText: 'Bazarr' }).innerText().catch(() => '');
+  console.log('health bazarr row:', JSON.stringify(baz));
+  check('health shows Bazarr update (skipping betas)', /v1\.5\.1/.test(baz) && /Update: 1\.5\.2/.test(baz));
   await p.locator('.card', { hasText: 'Updates' }).scrollIntoViewIfNeeded();
   await p.screenshot({ path: 'shots/w-health.png' });
 

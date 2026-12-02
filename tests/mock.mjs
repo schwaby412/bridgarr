@@ -232,6 +232,11 @@ serve(6004, 'prowlarr', '/api/v1', 'PROWLARRKEY', 'X-Api-Key', [
 
 serve(6005, 'bazarr', '/api', 'BAZARRKEY', 'X-API-KEY', [
   ['GET', /^\/system\/status$/, () => [200, { data: { bazarr_version: '1.5.1' } }]],
+  ['GET', /^\/system\/releases$/, () => [200, { data: [
+    { name: 'v1.5.3-beta.2', date: '2026-11-28', prerelease: true, current: false, body: ['Beta'] },
+    { name: 'v1.5.2', date: '2026-11-20', prerelease: false, current: false, body: ['Fixed subtitle sync'] },
+    { name: 'v1.5.1', date: '2026-10-02', prerelease: false, current: true, body: [] },
+  ] }]],
   ['GET', /^\/system\/health$/, () => [200, { data: [{ object: 'Opensubtitles.com', issue: 'Throttled until tomorrow (download limit reached)' }] }]],
   ['GET', /^\/badges$/, () => [200, { movies: 4, episodes: 23, providers: 1, status: 0 }]],
   ['GET', /^\/providers$/, () => [200, { data: [{ name: 'opensubtitlescom', status: 'DownloadLimitExceeded', retry: 'in 14 hours' }, { name: 'podnapisi', status: 'Good', retry: '-' }] }]],

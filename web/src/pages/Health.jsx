@@ -237,6 +237,31 @@ function Subtitles() {
   );
 }
 
+// "1.5.2" vs "v1.5.10": numeric parts compared in order; anything after a dash (beta) sorts lower.
+function cmpVersion(a, b) {
+  const parse = (v) => String(v || '').replace(/^v/, '').split('-');
+  const [pa, ta] = parse(a);
+  const [pb, tb] = parse(b);
+  const na = pa.split('.').map(Number);
+  const nb = pb.split('.').map(Number);
+  for (let i = 0; i < Math.max(na.length, nb.length); i++) {
+    const d = (na[i] || 0) - (nb[i] || 0);
+    if (d) return d;
+  }
+  if (ta && tb) return ta.localeCompare(tb, undefined, { numeric: true });
+  return ta && !tb ? -1 : !ta && tb ? 1 : 0;
+}
+
+/** Bazarr: /system/releases lists releases for its branch, newest first; `current` marks the running one. */
+function bazarrUpdate(status, releases) {
+  const current = status?.data?.bazarr_version || null;
+  const list = (releases?.data || []).filter((r) => r?.name);
+  const onBeta = /-/.test(current || '');
+  const latest = list.find((r) => onBeta || !r.prerelease);
+  const available = !!(current && latest && !latest.current && cmpVersion(latest.name, current) > 0);
+  return { label: 'Bazarr', current, latest: latest?.name?.replace(/^v/, '') || null, available };
+}
+
 const ARR_APPS = [
   ['radarr', 'Radarr'],
   ['sonarr', 'Sonarr'],
@@ -303,6 +328,7 @@ function Updates() {
         ...Object.fromEntries(apps.map(([id]) => [id, svc(id, '/update')])),
         ...(has('overseerr') && { overseerr: svc('overseerr', '/status') }),
         ...(has('tautulli') && { tautulli: api('/watch/health') }),
+        ...(has('bazarr') && { bazarrStatus: svc('bazarr', '/system/status'), bazarrReleases: svc('bazarr', '/system/releases') }),
       }),
     [],
   );
@@ -318,6 +344,10 @@ function Updates() {
   if (data?.data?.overseerr) {
     const o = data.data.overseerr;
     rows.push({ label: 'Overseerr', current: o.version, available: !!o.updateAvailable, latest: o.updateAvailable ? `${o.commitsBehind || 'new'} commits ahead` : o.version });
+  }
+  if (has('bazarr')) {
+    const st = data?.data?.bazarrStatus;
+    rows.push(st ? bazarrUpdate(st, data?.data?.bazarrReleases) : { label: 'Bazarr', state: 'unknown' });
   }
   if (has('tautulli')) {
     const t = data?.data?.tautulli;
