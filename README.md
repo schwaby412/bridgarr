@@ -106,6 +106,8 @@ docker logs bridgarr      # shows the one-time setup code
 
 Open `http://<your server>:5150`, enter the code, sign in with Plex and connect your apps. The full [install guide](#install) covers updating, backups, Linux permissions and running without Docker.
 
+Adding Bridgarr to a dashboard like Homepage, Homarr or Unraid? Use [`docs/images/icon.png`](docs/images/icon.png) (512×512) or [`icon.svg`](docs/images/icon.svg).
+
 ## Every page
 
 | Page | What it does | Who sees it |
