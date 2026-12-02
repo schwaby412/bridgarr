@@ -17,7 +17,8 @@ async function call(p, { cookie, method = 'GET', body } = {}) {
 const codeFile = path.join(process.env.BRIDGE_TEST_TMP, 'fresh/setup-code.txt');
 
 let m = await call('/api/auth/methods');
-ok(m.body.needsSetup === true && m.body.version === '1.0.0', 'fresh install needs setup', JSON.stringify(m.body));
+const pkgVersion = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+ok(m.body.needsSetup === true && m.body.version === pkgVersion, 'fresh install needs setup', JSON.stringify(m.body));
 ok(fs.existsSync(codeFile), 'setup code written next to the data file');
 const code = fs.readFileSync(codeFile, 'utf8').match(/code: (\w+)/)[1];
 ok(/^[A-HJ-NP-Z2-9]{8}$/.test(code), 'setup code is 8 readable characters', code);

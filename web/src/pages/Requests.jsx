@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, svc, tmdbImage, relTime } from '../api.js';
+import { api, svc, tmdbImage, relTime, formatBytes } from '../api.js';
 import { MEDIA_STATUS, REQUEST_STATUS } from '../data.js';
 import { useTmdbTitle, titleLink } from '../components/media.jsx';
 import { Link, useQueryParam } from '../router.jsx';
@@ -85,6 +85,155 @@ function PartialApproveModal({ r, title, onClose, onDone }) {
   );
 }
 
+/** Edit a pending request: seasons, 4K or standard, server, quality profile, folder, requester. */
+function EditRequestModal({ r, title, onClose, onDone }) {
+  const { data, error } = useAsync(() => api(`/requests/${r.id}/edit`), [r.id]);
+  const [f, setF] = useState(null);
+  const [busy, run] = useAction();
+  if (data && !f) {
+    const q = data.request;
+    setF({ is4k: q.is4k, seasons: q.seasons, serverId: q.serverId, profileId: q.profileId, rootFolder: q.rootFolder, languageProfileId: q.languageProfileId, userId: q.userId });
+  }
+  const servers = (data?.servers || []).filter((s) => s.is4k === !!f?.is4k);
+  const has4k = (data?.servers || []).some((s) => s.is4k) && (data?.servers || []).some((s) => !s.is4k);
+  const server = servers.find((s) => s.id === f?.serverId) || servers.find((s) => s.isDefault) || servers[0];
+  const set = (patch) => setF((x) => ({ ...x, ...patch }));
+  // Picking a different server (or 4K) resets the choices that belong to the old one to that server's defaults.
+  const pickServer = (s) => set({ serverId: s?.id ?? null, profileId: s?.activeProfileId ?? s?.profiles[0]?.id ?? null, rootFolder: s?.activeDirectory ?? s?.rootFolders[0]?.path ?? null, languageProfileId: s?.activeLanguageProfileId ?? null });
+  const pick4k = (v) => {
+    const s = (data.servers || []).filter((x) => x.is4k === v);
+    const d = s.find((x) => x.isDefault) || s[0];
+    setF((x) => ({ ...x, is4k: v }));
+    pickServer(d);
+  };
+  const toggleSeason = (n) => set({ seasons: f.seasons.includes(n) ? f.seasons.filter((x) => x !== n) : [...f.seasons, n].sort((a, b) => a - b) });
+  const original = data?.request;
+  const switching = f && original && f.is4k !== original.is4k;
+  const save = () =>
+    run('save', () => api(`/requests/${r.id}/edit`, { method: 'POST', body: { ...f, serverId: server?.id ?? f.serverId } }), switching ? `Moved to ${f.is4k ? '4K' : 'standard'}` : 'Request updated').then((res) => {
+      if (res) {
+        onClose();
+        onDone();
+      }
+    });
+  return (
+    <Modal
+      title={`Edit request: ${title}`}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn primary" disabled={!f || !!busy || (data?.request.type === 'tv' && !f.seasons.length)} onClick={save}>
+            {busy ? 'Saving…' : 'Save changes'}
+          </button>
+        </>
+      }
+    >
+      {error && <ErrorBox error={error} />}
+      {!data && !error && <Spinner />}
+      {data && f && (
+        <div className="edit-request">
+          <label className="field">
+            <span>Requested by</span>
+            <select value={f.userId ?? ''} onChange={(e) => set({ userId: Number(e.target.value) })}>
+              {f.userId == null && <option value="">Unknown</option>}
+              {data.users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {data.request.type === 'tv' && (
+            <fieldset className="field">
+              <legend>Seasons</legend>
+              <div className="chips">
+                {data.seasons.map((s) => (
+                  <button type="button" key={s.seasonNumber} className={`chip${f.seasons.includes(s.seasonNumber) ? ' on' : ''}`} aria-pressed={f.seasons.includes(s.seasonNumber)} onClick={() => toggleSeason(s.seasonNumber)}>
+                    {s.name || `Season ${s.seasonNumber}`}
+                  </button>
+                ))}
+              </div>
+              {!f.seasons.length && <span className="small warn-text">Pick at least one season, or delete the request instead.</span>}
+            </fieldset>
+          )}
+
+          {has4k && (
+            <fieldset className="field">
+              <legend>Version</legend>
+              <div className="chips">
+                <button type="button" className={`chip${!f.is4k ? ' on' : ''}`} aria-pressed={!f.is4k} onClick={() => pick4k(false)}>
+                  Standard
+                </button>
+                <button type="button" className={`chip${f.is4k ? ' on' : ''}`} aria-pressed={f.is4k} onClick={() => pick4k(true)}>
+                  4K
+                </button>
+              </div>
+              {switching && <span className="muted small">Overseerr can't switch an existing request, so saving makes a new {f.is4k ? '4K' : 'standard'} request for the same person and removes this one.</span>}
+            </fieldset>
+          )}
+
+          {servers.length > 0 ? (
+            <div className="field-grid">
+              {servers.length > 1 && (
+                <label className="field">
+                  <span>Server</span>
+                  <select value={server?.id ?? ''} onChange={(e) => pickServer(servers.find((s) => s.id === Number(e.target.value)))}>
+                    {servers.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                        {s.isDefault ? ' (default)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label className="field">
+                <span>Quality profile</span>
+                <select value={f.profileId ?? server?.activeProfileId ?? ''} onChange={(e) => set({ profileId: Number(e.target.value) })}>
+                  {(server?.profiles || []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Root folder</span>
+                <select value={f.rootFolder ?? server?.activeDirectory ?? ''} onChange={(e) => set({ rootFolder: e.target.value })}>
+                  {(server?.rootFolders || []).map((rf) => (
+                    <option key={rf.path} value={rf.path}>
+                      {rf.path}
+                      {rf.freeSpace != null ? ` (${formatBytes(rf.freeSpace)} free)` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {data.request.type === 'tv' && server?.languageProfiles?.length > 0 && (
+                <label className="field">
+                  <span>Language profile</span>
+                  <select value={f.languageProfileId ?? server.activeLanguageProfileId ?? ''} onChange={(e) => set({ languageProfileId: Number(e.target.value) })}>
+                    {server.languageProfiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          ) : (
+            <p className="muted small">Overseerr didn't list any {f.is4k ? '4K ' : ''}{data.request.type === 'tv' ? 'Sonarr' : 'Radarr'} servers, so the server, profile and folder stay as they are.</p>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 function RequestRow({ r, isAdmin, note, onChanged }) {
   const d = useTmdbTitle(r.media);
   const [busy, run] = useAction();
@@ -129,6 +278,9 @@ function RequestRow({ r, isAdmin, note, onChanged }) {
               <button className="btn danger small" disabled={!!busy} onClick={() => setModal('decline')}>
                 Decline
               </button>
+              <button className="btn ghost small" disabled={!!busy} onClick={() => setModal('edit')}>
+                Edit
+              </button>
             </>
           )}
           {r.status === 4 && (
@@ -143,6 +295,7 @@ function RequestRow({ r, isAdmin, note, onChanged }) {
       )}
       {modal === 'decline' && <DeclineModal title={title} onClose={() => setModal(null)} onDecline={(reason) => api(`/requests/${r.id}/decline`, { method: 'POST', body: { reason } }).then(onChanged)} />}
       {modal === 'approve' && <PartialApproveModal r={r} title={title} onClose={() => setModal(null)} onDone={onChanged} />}
+      {modal === 'edit' && <EditRequestModal r={r} title={title} onClose={() => setModal(null)} onDone={onChanged} />}
     </li>
   );
 }

@@ -420,6 +420,94 @@ r.post('/api/requests/:id/decline', async ({ params, body, user }) => {
   return request('overseerr', `/request/${encodeURIComponent(params.id)}/decline`, { method: 'POST' });
 }, { auth: 'admin' });
 
+// edit a pending request (admin) — the same options Overseerr's own edit dialog has
+async function arrServers(kind) {
+  const list = await request('overseerr', `/service/${kind}`).catch(() => []);
+  return Promise.all(
+    (Array.isArray(list) ? list : []).map(async (s) => {
+      const d = await request('overseerr', `/service/${kind}/${s.id}`).catch(() => null);
+      return {
+        id: s.id,
+        name: s.name || `${kind === 'sonarr' ? 'Sonarr' : 'Radarr'} ${s.id}`,
+        is4k: !!s.is4k,
+        isDefault: !!s.isDefault,
+        activeProfileId: s.activeProfileId ?? null,
+        activeDirectory: s.activeDirectory ?? null,
+        activeLanguageProfileId: s.activeLanguageProfileId ?? null,
+        profiles: (d?.profiles || []).map((p) => ({ id: p.id, name: p.name })),
+        rootFolders: (d?.rootFolders || []).map((f) => ({ path: f.path, freeSpace: f.freeSpace ?? null })),
+        languageProfiles: (d?.languageProfiles || []).map((p) => ({ id: p.id, name: p.name })),
+      };
+    }),
+  );
+}
+const requestIdOk = (id) => {
+  if (!/^\d+$/.test(id)) throw new HttpError(400, 'Invalid request id');
+};
+r.get('/api/requests/:id/edit', async ({ params }) => {
+  requestIdOk(params.id);
+  const cur = await request('overseerr', `/request/${params.id}`);
+  const type = cur.type === 'tv' ? 'tv' : 'movie';
+  const [servers, users, tv] = await Promise.all([
+    arrServers(type === 'tv' ? 'sonarr' : 'radarr'),
+    request('overseerr', '/user?take=1000').then((x) => x.results || []).catch(() => []),
+    type === 'tv' ? request('overseerr', `/tv/${cur.media?.tmdbId}`).catch(() => null) : null,
+  ]);
+  return {
+    request: {
+      id: cur.id,
+      type,
+      status: cur.status,
+      is4k: !!cur.is4k,
+      seasons: (cur.seasons || []).map((x) => x.seasonNumber),
+      serverId: cur.serverId ?? null,
+      profileId: cur.profileId ?? null,
+      rootFolder: cur.rootFolder ?? null,
+      languageProfileId: cur.languageProfileId ?? null,
+      userId: cur.requestedBy?.id ?? null,
+    },
+    servers,
+    users: users.map((u) => ({ id: u.id, name: u.displayName || u.plexUsername || u.username || u.email || `User ${u.id}` })),
+    seasons: tv ? (tv.seasons || []).filter((x) => x.seasonNumber > 0).map((x) => ({ seasonNumber: x.seasonNumber, name: x.name })) : [],
+  };
+}, { auth: 'admin' });
+r.post('/api/requests/:id/edit', async ({ params, body = {} }) => {
+  requestIdOk(params.id);
+  const cur = await request('overseerr', `/request/${params.id}`);
+  if (cur.status !== 1) throw new HttpError(400, 'Only pending requests can be edited. Overseerr locks a request once it has been approved or declined.');
+  const type = cur.type === 'tv' ? 'tv' : 'movie';
+  const num = (v) => (v === undefined || v === null || v === '' ? undefined : Number(v));
+  const want4k = typeof body.is4k === 'boolean' ? body.is4k : !!cur.is4k;
+  const switching = want4k !== !!cur.is4k;
+  // When moving between 4K and standard, the old server/profile/folder belong to the other setup, so only use what was picked.
+  const keep = (v, old) => (v !== undefined ? v : switching ? undefined : old ?? undefined);
+  const next = {
+    mediaType: type,
+    serverId: keep(num(body.serverId), cur.serverId),
+    profileId: keep(num(body.profileId), cur.profileId),
+    rootFolder: keep(body.rootFolder ? String(body.rootFolder) : undefined, cur.rootFolder),
+    tags: Array.isArray(cur.tags) ? cur.tags.map((t) => (typeof t === 'object' ? t.id : t)) : undefined,
+    userId: num(body.userId) ?? cur.requestedBy?.id,
+  };
+  if (type === 'tv') {
+    next.languageProfileId = keep(num(body.languageProfileId), cur.languageProfileId);
+    const seasons = Array.isArray(body.seasons)
+      ? [...new Set(body.seasons.map(Number))].filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b)
+      : (cur.seasons || []).map((x) => x.seasonNumber);
+    if (!seasons.length) throw new HttpError(400, 'Pick at least one season. To drop the whole request, delete it instead.');
+    next.seasons = seasons;
+  }
+  if (!switching) return { request: await request('overseerr', `/request/${params.id}`, { method: 'PUT', body: next }), replaced: false };
+  // Overseerr can't flip 4K on an existing request: make the new one first, then remove the old one.
+  const created = await request('overseerr', '/request', { method: 'POST', body: { ...next, mediaId: cur.media?.tmdbId, tvdbId: cur.media?.tvdbId ?? undefined, is4k: want4k } });
+  try {
+    await request('overseerr', `/request/${params.id}`, { method: 'DELETE' });
+  } catch (e) {
+    throw new HttpError(502, `Made the new ${want4k ? '4K' : 'standard'} request, but couldn't remove the old one (${e.message}). Delete the old one by hand.`);
+  }
+  return { request: created, replaced: true };
+}, { auth: 'admin' });
+
 // music requests (Lidarr)
 r.get('/api/music/search', ({ url }) => music.search(url.searchParams.get('term')));
 r.get('/api/music/requests', ({ user }) => music.list(user));

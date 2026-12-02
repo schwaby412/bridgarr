@@ -104,8 +104,8 @@ const ovMedia = [
   { id: 1, mediaType: 'person', name: 'Some Actor' },
 ];
 let ovRequests = [
-  { id: 1, status: 1, type: 'movie', media: { tmdbId: 945961, mediaType: 'movie', status: 2 }, requestedBy: { displayName: 'jamie' }, createdAt: iso(-0.2) },
-  { id: 2, status: 2, type: 'tv', media: { tmdbId: 76479, mediaType: 'tv', status: 3 }, seasons: [{ seasonNumber: 3 }, { seasonNumber: 4 }], requestedBy: { displayName: 'steve' }, createdAt: iso(-2) },
+  { id: 1, status: 1, type: 'movie', media: { tmdbId: 945961, mediaType: 'movie', status: 2 }, requestedBy: { id: 2, displayName: 'jamie' }, createdAt: iso(-0.2) },
+  { id: 2, status: 2, type: 'tv', media: { tmdbId: 76479, mediaType: 'tv', status: 3 }, seasons: [{ seasonNumber: 3 }, { seasonNumber: 4 }], requestedBy: { id: 1, displayName: 'steve' }, createdAt: iso(-2) },
   { id: 3, status: 2, type: 'movie', media: { tmdbId: 1184918, mediaType: 'movie', status: 5 }, requestedBy: { displayName: 'alex' }, createdAt: iso(-6) },
   { id: 4, status: 3, type: 'movie', media: { tmdbId: 558449, mediaType: 'movie', status: 1 }, requestedBy: { displayName: 'jamie' }, createdAt: iso(-9) },
 ];
@@ -265,7 +265,8 @@ serve(6001, 'overseerr', '/api/v1', 'OVERSEERRKEY', 'X-Api-Key', [
     return [200, { pageInfo: { results: list.length }, results: list }];
   }],
   ['POST', /^\/request$/, ({ body }) => {
-    const r = { id: ovRequests.length + 1, status: 1, type: body.mediaType, media: { tmdbId: body.mediaId, mediaType: body.mediaType, status: 2 }, seasons: (body.seasons || []).map((n) => ({ seasonNumber: n })), requestedBy: { displayName: body.userId ? ovUsers.find((u) => u.id === body.userId)?.plexUsername : 'admin' }, createdAt: new Date().toISOString() };
+    const u = body.userId ? ovUsers.find((x) => x.id === body.userId) : null;
+    const r = { id: Math.max(0, ...ovRequests.map((x) => x.id)) + 1, status: 1, type: body.mediaType, is4k: !!body.is4k, serverId: body.serverId, profileId: body.profileId, rootFolder: body.rootFolder, languageProfileId: body.languageProfileId, media: { tmdbId: body.mediaId, mediaType: body.mediaType, status: 2 }, seasons: (body.seasons || []).map((n) => ({ seasonNumber: n })), requestedBy: u ? { id: u.id, displayName: u.plexUsername } : { displayName: 'admin' }, createdAt: new Date().toISOString() };
     ovRequests.unshift(r);
     const m = ovMedia.find((x) => x.id === body.mediaId);
     if (m) m.mediaInfo = { ...(m.mediaInfo || {}), status: 2 };
@@ -393,7 +394,24 @@ EXTRA.overseerr = [
   ['GET', /^\/settings\/radarr$/, () => [200, [{ id: 0, is4k: false }, { id: 1, is4k: true }]]],
   ['GET', /^\/settings\/sonarr$/, () => [200, [{ id: 0, is4k: false }]]],
   ['GET', /^\/user\/(\d+)\/quota$/, () => [200, { movie: { limit: 5, days: 7, used: 2, remaining: 3, restricted: false }, tv: { limit: 0, days: 0, used: 0, remaining: 0, restricted: false } }]],
-  ['PUT', /^\/request\/(\d+)$/, ({ match, body }) => { const r = ovRequests.find((x) => x.id === Number(match[1])); r.seasons = body.seasons.map((n) => ({ seasonNumber: n })); return [200, r]; }],
+  ['PUT', /^\/request\/(\d+)$/, ({ match, body }) => {
+    // Mirrors Overseerr: needs mediaType, overwrites server/profile/folder/tags, TV needs at least one season, can't change is4k.
+    const r = ovRequests.find((x) => x.id === Number(match[1]));
+    if (!r) return [404, { message: 'Request not found' }];
+    if (!['movie', 'tv'].includes(body.mediaType)) return [500, { message: 'Invalid media type' }];
+    Object.assign(r, { serverId: body.serverId, profileId: body.profileId, rootFolder: body.rootFolder, tags: body.tags });
+    if (body.userId) { const u = ovUsers.find((x) => x.id === body.userId); if (u) r.requestedBy = { id: u.id, displayName: u.plexUsername }; }
+    if (body.mediaType === 'tv') {
+      if (!body.seasons?.length) return [500, { message: 'Missing seasons. If you want to cancel a series request, use the DELETE method.' }];
+      r.languageProfileId = body.languageProfileId;
+      r.seasons = body.seasons.map((n) => ({ seasonNumber: n }));
+    }
+    return [200, r];
+  }],
+  ['GET', /^\/service\/radarr$/, () => [200, [{ id: 0, name: 'Radarr', is4k: false, isDefault: true, activeDirectory: '/movies', activeProfileId: 1 }, { id: 1, name: 'Radarr 4K', is4k: true, isDefault: true, activeDirectory: '/movies-4k', activeProfileId: 3 }]]],
+  ['GET', /^\/service\/radarr\/(\d+)$/, ({ match }) => [200, { server: { id: Number(match[1]) }, profiles: [{ id: 1, name: 'HD-1080p' }, { id: 2, name: 'Any' }, { id: 3, name: 'Ultra-HD' }], rootFolders: Number(match[1]) ? [{ id: 2, path: '/movies-4k', freeSpace: 4e12 }] : [{ id: 1, path: '/movies', freeSpace: 2e12 }, { id: 3, path: '/movies-kids', freeSpace: 2e12 }], tags: [] }]],
+  ['GET', /^\/service\/sonarr$/, () => [200, [{ id: 0, name: 'Sonarr', is4k: false, isDefault: true, activeDirectory: '/tv', activeProfileId: 1, activeLanguageProfileId: 1 }]]],
+  ['GET', /^\/service\/sonarr\/(\d+)$/, () => [200, { server: { id: 0 }, profiles: [{ id: 1, name: 'HD-1080p' }, { id: 4, name: 'WEB-720p' }], rootFolders: [{ id: 1, path: '/tv', freeSpace: 2e12 }, { id: 2, path: '/tv-anime', freeSpace: 1e12 }], languageProfiles: [{ id: 1, name: 'English' }, { id: 2, name: 'Any' }], tags: [] }]],
   ['GET', /^\/issue$/, ({ q }) => {
     let list = issues;
     if (q.get('filter') === 'open') list = list.filter((i) => i.status === 1);

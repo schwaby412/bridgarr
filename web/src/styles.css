@@ -779,3 +779,5 @@ a.device-link:hover { background: color-mix(in oklab, var(--amb) 12%, var(--seat
 .log-line time { color: var(--muted); margin-right: 6px; }
 .log-warn span { color: var(--warn); }
 .log-error span { color: var(--err); }
+.edit-request { display: flex; flex-direction: column; gap: 16px; }
+.edit-request .field-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }

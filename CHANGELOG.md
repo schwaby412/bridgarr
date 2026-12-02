@@ -2,6 +2,18 @@
 
 All notable changes to Bridgarr. Versions follow [semantic versioning](https://semver.org): 1.x updates never need you to change your setup.
 
+## 1.1.0
+
+**New**
+- Edit pending requests from the Requests page (admins): change who requested it, the seasons, the Radarr or Sonarr server, quality profile, root folder and language profile, or move it between standard and 4K. Overseerr can't switch an existing request to or from 4K, so Bridgarr makes the new request first and then removes the old one.
+
+**Fixed**
+- Trailers failed with YouTube error 153. The trailer player now tells YouTube which site it's on; nothing else about Bridgarr's privacy settings changed.
+- Saving an Overseerr API key on the setup screen or in Settings → Apps was refused because of the characters Overseerr keys use.
+
+**Docs**
+- README with a banner, screenshots and a quick start; app icon in `docs/images` for dashboards.
+
 ## 1.0.0
 
 The first public release.

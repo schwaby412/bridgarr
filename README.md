@@ -117,7 +117,7 @@ Adding Bridgarr to a dashboard like Homepage, Homarr or Unraid? Use [`docs/image
 | Title pages | Overview, rating, trailer, cast, "you might also like", a whole movie collection with *Request the N missing*, seasons, 4K requests, *Report a problem*. Admins also get interactive search | Everyone |
 | Person pages | Biography and filmography, filtered to what's *not in your library*, with request buttons and **Follow** | Everyone |
 | Search | Movies, TV and people via Overseerr; **Music** tab searches Lidarr | Everyone |
-| Requests | Movie/TV requests (approve some seasons, decline with a reason, retry, delete, 4K badge) and music requests | Users see only their own; admins act on all |
+| Requests | Movie/TV requests (approve some seasons, **edit pending ones**: requester, seasons, server, quality profile, folder, standard or 4K; decline with a reason, retry, delete) and music requests | Users see only their own; admins act on all |
 | Reports | Problem reports (Overseerr issues): bad audio, missing subtitles, wrong file. Conversation thread, resolve/reopen | Users see their own; admins see all |
 | Library | Movies, series and music. Poster/rows/overview views (remembered per user), stats, bulk select (monitor, profile, search, delete), detail with interactive search, rename preview, subtitles | Everyone (actions: admins) |
 | Activity | Combined download queue (refreshes every 10 s) with remove / blocklist; combined history | Queue: everyone; actions and history: admins |
