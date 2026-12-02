@@ -1,0 +1,13 @@
+node_modules
+web/dist
+config/config.json
+.git
+docker-compose.yml
+config/*
+tests
+.github
+docs
+*.md
+!README.md
+Claude outputs
+github-workflows

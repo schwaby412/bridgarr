@@ -1,0 +1,52 @@
+{
+  "port": 5056,
+  "sessionSecret": "test-secret-123",
+  "services": {
+    "overseerr": {
+      "url": "http://localhost:6001",
+      "apiKey": "OVERSEERRKEY",
+      "publicUrl": "https://requests.example.lan"
+    },
+    "radarr": {
+      "url": "http://localhost:6002",
+      "apiKey": "RADARRKEY",
+      "publicUrl": "https://radarr.example.lan"
+    },
+    "sonarr": {
+      "url": "http://localhost:6003",
+      "apiKey": "SONARRKEY",
+      "publicUrl": "https://sonarr.example.lan"
+    },
+    "prowlarr": {
+      "url": "http://localhost:6004",
+      "apiKey": "PROWLARRKEY",
+      "publicUrl": "https://prowlarr.example.lan"
+    },
+    "bazarr": {
+      "url": "http://localhost:6005",
+      "apiKey": "BAZARRKEY",
+      "publicUrl": "https://bazarr.example.lan"
+    },
+    "lidarr": {
+      "url": "http://localhost:6006",
+      "apiKey": "LIDARRKEY",
+      "publicUrl": "https://lidarr.example.lan"
+    }
+  },
+  "auth": {
+    "admins": [
+      "steve"
+    ],
+    "users": [],
+    "allowServerUsers": true,
+    "localAdminPassword": "letmein",
+    "trustedHeader": "Remote-User",
+    "trustedEmailHeader": "Remote-Email",
+    "trustedProxies": [
+      "10.99.0.0/16"
+    ]
+  },
+  "plex": {
+    "serverId": "SRV1"
+  }
+}

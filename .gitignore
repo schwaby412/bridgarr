@@ -1,0 +1,7 @@
+node_modules
+# Your real settings, data, backups and setup code live in config/. Never commit them.
+config/*
+!config/config.example.json
+tests/.logs
+tests/shots
+Claude outputs/

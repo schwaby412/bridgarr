@@ -1,0 +1,51 @@
+{
+  "port": 5150,
+  "secureCookies": false,
+  "allowedHosts": [],
+  "allowedOrigins": [],
+  "services": {
+    "overseerr": {
+      "url": "http://10.0.0.20:5055",
+      "apiKey": "OVERSEERR_API_KEY",
+      "publicUrl": "https://requests.example.com"
+    },
+    "radarr": {
+      "url": "http://10.0.0.21:7878",
+      "apiKey": "RADARR_API_KEY",
+      "publicUrl": "https://radarr.example.com"
+    },
+    "sonarr": {
+      "url": "http://10.0.0.22:8989",
+      "apiKey": "SONARR_API_KEY",
+      "publicUrl": "https://sonarr.example.com"
+    },
+    "prowlarr": {
+      "url": "http://10.0.0.23:9696",
+      "apiKey": "PROWLARR_API_KEY"
+    },
+    "bazarr": {
+      "url": "http://10.0.0.24:6767",
+      "apiKey": "BAZARR_API_KEY"
+    },
+    "lidarr": {
+      "url": "http://10.0.0.25:8686",
+      "apiKey": "LIDARR_API_KEY"
+    }
+  },
+  "plex": {
+    "serverId": "your-plex-machineIdentifier"
+  },
+  "auth": {
+    "admins": [
+      "your-plex-username"
+    ],
+    "users": [],
+    "allowServerUsers": true,
+    "localAdminPassword": "",
+    "trustedHeader": "",
+    "trustedEmailHeader": "",
+    "trustedProxies": [],
+    "trustedNetworks": [],
+    "trustedNetworkUser": ""
+  }
+}

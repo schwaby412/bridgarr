@@ -1,0 +1,34 @@
+// About & backup tab (version, restore through the browser, server messages) and the security check.
+const { chromium } = require('playwright');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const B = 'http://localhost:5056';
+const pinCookie = (id) => 'bridge_pin=' + encodeURIComponent(id + '.' + crypto.createHmac('sha256', 'test-secret-123').update('pin:' + id).digest('base64url'));
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  const r = await fetch(B + '/api/auth/plex/check', { method: 'POST', headers: { 'content-type': 'application/json', cookie: pinCookie('steve') }, body: JSON.stringify({ id: 'steve' }) });
+  const cookie = r.headers.get('set-cookie').split(';')[0];
+  const zip = Buffer.from(await (await fetch(B + '/api/backup', { method: 'POST', headers: { cookie, origin: B } })).arrayBuffer());
+  const zipPath = path.join(process.env.BRIDGE_TEST_TMP, 'bridge-backup.zip');
+  fs.writeFileSync(zipPath, zip);
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  const [name, value] = cookie.split('=');
+  await ctx.addCookies([{ name, value, url: B }]);
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await p.goto(B + '/settings?tab=more'); await p.waitForTimeout(1200);
+  await p.setInputFiles('.file-pick input', zipPath); await p.waitForTimeout(600);
+  console.log('backup summary shown:', await p.locator('.restore-summary').count() === 1, (await p.locator('.restore-summary').innerText()).replace(/\n/g, ' | '));
+  await p.screenshot({ path: 'shots/a-about.png', fullPage: true });
+  p.once('dialog', (d) => d.accept());
+  await p.click('text=Restore this backup'); await p.waitForTimeout(1000);
+  console.log('restored:', await p.locator('.test-result.ok', { hasText: 'Restored' }).count() === 1);
+  await p.goto(B + '/health'); await p.waitForTimeout(2500);
+  await p.locator('.card', { hasText: 'Security check' }).screenshot({ path: 'shots/a-security.png' });
+  console.log('security card:', (await p.locator('.card', { hasText: 'Security check' }).innerText()).split('\n').slice(0, 3).join(' | '));
+  console.log(errors.length ? 'unexpected errors: [' + errors.join(' | ') + ']' : 'unexpected errors: none');
+  await browser.close();
+})();

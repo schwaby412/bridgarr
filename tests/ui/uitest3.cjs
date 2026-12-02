@@ -1,0 +1,95 @@
+const { chromium } = require('playwright');
+const pinCookie=(id)=>'bridge_pin='+encodeURIComponent(id+'.'+require('crypto').createHmac('sha256','test-secret-123').update('pin:'+id).digest('base64url'));
+
+(async () => {
+  const B = 'http://localhost:5056';
+  const browser = await chromium.launch();
+  const errors = [];
+  const cookieFor = async (id) => {
+    const r = await fetch(B + '/api/auth/plex/check', { method: 'POST', headers: { 'content-type': 'application/json', cookie: pinCookie(id) }, body: JSON.stringify({ id }) });
+    const [name, value] = r.headers.get('set-cookie').split(';')[0].split('=');
+    return { name, value, url: B };
+  };
+  const mkPage = async (id) => {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    await ctx.addCookies([await cookieFor(id)]);
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push(`[${id}] PAGEERROR ${e.message}`));
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`[${id}] ${m.text()}`); });
+    p.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 400 && !/release$|\/test$/.test(r.url())) errors.push(`[${id}] HTTP ${r.status()} ${r.url()}`); });
+    return p;
+  };
+  const shot = (p, n, full = true) => p.screenshot({ path: `shots/${n}.png`, fullPage: full });
+  const toast = async (p) => { await p.waitForSelector('.toast', { timeout: 5000 }); return p.locator('.toast').last().innerText(); };
+  const A = await mkPage('steve');
+
+  await A.goto(B + '/explore'); await A.waitForTimeout(1200); await shot(A, '50-explore');
+  await A.goto(B + '/title/movie/693134'); await A.waitForTimeout(1200); await shot(A, '51-title-movie');
+  console.log('collection button:', await A.locator('button', { hasText: 'Request the' }).innerText());
+  await A.locator('button', { hasText: 'Request the' }).click(); console.log('collection toast:', await toast(A));
+  await A.locator('button', { hasText: 'Interactive search' }).click(); await A.waitForSelector('table.releases'); await A.waitForTimeout(300);
+  await shot(A, '52-interactive-search', false);
+  await A.locator('tr.best button', { hasText: 'Grab' }).click(); console.log('grab toast:', await toast(A));
+  await A.keyboard.press('Escape'); await A.waitForTimeout(200);
+  await A.locator('button', { hasText: 'Report a problem' }).click();
+  await A.locator('.modal label.chip', { hasText: 'Audio' }).click();
+  await A.fill('.modal textarea', 'Center channel is silent');
+  await A.locator('.modal button', { hasText: 'Send report' }).click(); console.log('report toast:', await toast(A));
+  await A.goto(B + '/title/tv/95396'); await A.waitForTimeout(1000); await shot(A, '53-title-tv');
+  await A.goto(B + '/person/137427'); await A.waitForTimeout(1000);
+  await A.locator('button', { hasText: 'Follow' }).click(); console.log('follow toast:', await toast(A));
+  await A.selectOption('select', 'missing'); await A.waitForTimeout(300); await shot(A, '54-person');
+  await A.goto(B + '/reports?filter=all'); await A.waitForTimeout(1000); await shot(A, '55-reports');
+  await A.locator('.request-row').first().click(); await A.waitForSelector('.comments'); await A.waitForTimeout(500); await shot(A, '56-report-detail', false);
+  await A.fill('.modal textarea', 'Looking into it'); await A.locator('.modal button', { hasText: 'Reply' }).click(); console.log('reply toast:', await toast(A));
+  await A.locator('.modal button', { hasText: 'Mark resolved' }).click(); console.log('resolve toast:', await toast(A));
+  await A.keyboard.press('Escape');
+  await A.goto(B + '/requests?filter=pending'); await A.waitForTimeout(1000);
+  const firstPending = A.locator('.request-row').first();
+  await firstPending.locator('button', { hasText: 'Decline' }).click();
+  await A.fill('.modal textarea', 'Not available in our region'); await shot(A, '57-decline-reason', false);
+  await A.locator('.modal button.danger', { hasText: 'Decline' }).click(); console.log('decline toast:', await toast(A));
+  await A.goto(B + '/requests?kind=music'); await A.waitForTimeout(800); await shot(A, '58-music-requests');
+  await A.goto(B + '/search?kind=music&q=Wet%20Leg'); await A.waitForTimeout(1000); await shot(A, '59-music-search');
+  await A.goto(B + '/library'); await A.waitForTimeout(1000);
+  await A.locator('.seg button[title=Rows]').click(); await A.locator('button', { hasText: 'Stats' }).click(); await A.waitForTimeout(600); await shot(A, '60-library-rows-stats');
+  await A.locator('.seg button[title=Overview]').click(); await A.waitForTimeout(400); await shot(A, '61-library-overview', false);
+  await A.locator('.seg button[title=Posters]').click(); await A.locator('button', { hasText: 'Stats' }).click();
+  await A.locator('button', { hasText: 'Select' }).click(); await A.waitForTimeout(200);
+  for (const t of ['Anora', 'Civil War', 'Conclave']) await A.locator('.media-card', { hasText: t }).locator('.poster').click();
+  await shot(A, '62-library-bulk', false);
+  await A.locator('.bulk-bar button', { hasText: 'Unmonitor' }).click(); console.log('bulk toast:', await toast(A));
+  await A.locator('.bulk-bar button', { hasText: 'Done' }).click();
+  await A.locator('.media-card', { hasText: 'Conclave' }).locator('.poster').click(); await A.waitForSelector('.modal');
+  await A.locator('.modal button', { hasText: 'Rename files' }).click(); await A.waitForTimeout(500); await shot(A, '63-rename', false);
+  await A.locator('.modal button.primary', { hasText: 'Rename 1 file' }).click(); console.log('rename toast:', await toast(A));
+  await A.goto(B + '/library?type=music'); await A.waitForTimeout(800); await shot(A, '64-library-music', false);
+  await A.goto(B + '/health'); await A.waitForTimeout(1500); await shot(A, '65-health');
+  await A.goto(B + '/settings?tab=users'); await A.waitForTimeout(800);
+  await A.fill('.settings-search input', 'stall'); await A.waitForTimeout(200); await shot(A, '66-settings-search', false);
+  await A.locator('.settings-hits button').first().click(); await A.waitForTimeout(800);
+  console.log('settings search landed on notifications:', (await A.url()).includes('tab=notify'));
+  await A.goto(B + '/settings?tab=users'); await A.waitForTimeout(800); await shot(A, '67-users-limits');
+  await A.goto(B + '/settings?tab=more'); await A.waitForTimeout(500);
+  const [dl] = await Promise.all([A.waitForEvent('download'), A.locator('button', { hasText: 'Download backup' }).click()]);
+  console.log('backup download:', dl.suggestedFilename());
+  await A.goto(B + '/'); await A.waitForTimeout(1000);
+  await A.locator('.rail .bell-btn').click(); await A.waitForTimeout(500); await shot(A, '68-bell', false);
+
+  // regular user
+  const J = await mkPage('jamie');
+  await J.goto(B + '/title/movie/945961'); await J.waitForTimeout(1000); await shot(J, '69-user-title', false);
+  await J.goto(B + '/account'); await J.waitForTimeout(1000); await shot(J, '70-user-account');
+  await J.goto(B + '/explore'); await J.waitForTimeout(1200);
+  await J.locator('.media-card', { hasText: 'Gladiator II' }).first().locator('.hide-btn').click({ force: true }); await J.waitForTimeout(500);
+  console.log('hidden from explore:', (await J.locator('.media-card', { hasText: 'Gladiator II' }).count()) === 0);
+  const nav = await J.locator('nav .rail-link').allInnerTexts();
+  console.log('user nav:', nav.map((s) => s.replace(/^\W+/, '').trim()).join(', '));
+  // mobile
+  const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await m.addCookies([await cookieFor('steve')]);
+  const mp = await m.newPage(); await mp.goto(B + '/title/movie/693134'); await mp.waitForTimeout(1200);
+  await mp.screenshot({ path: 'shots/71-mobile-title.png', fullPage: true });
+  console.log('unexpected errors:', errors.length ? errors : 'none');
+  await browser.close();
+})();

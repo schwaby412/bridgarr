@@ -1,0 +1,27 @@
+{
+  "name": "bridgarr",
+  "version": "1.0.0",
+  "description": "One app for your Plex media server: browse, request, invite friends, and manage Overseerr, Radarr, Sonarr, Prowlarr, Bazarr and Lidarr",
+  "type": "module",
+  "scripts": {
+    "build": "node web/build.mjs",
+    "watch": "node web/build.mjs --watch",
+    "start": "node server/index.js",
+    "test": "node tests/run.mjs",
+    "test:ui": "node tests/run.mjs --ui"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/schwaby412/bridgarr"
+  },
+  "private": true
+}

@@ -1,0 +1,28 @@
+services:
+  bridgarr:
+    # Published image. To build from this folder instead, keep "build: ." and run:
+    #   docker compose up -d --build
+    image: ghcr.io/schwaby412/bridgarr:latest
+    build: .
+    container_name: bridgarr
+    restart: unless-stopped
+    ports:
+      - "5150:5150"
+    volumes:
+      # Bridgarr keeps its data here (bridgarr-data.json). config.json is optional; the setup screen covers it.
+      - ./config:/config
+    environment:
+      - TZ=Etc/UTC   # your time zone, e.g. America/New_York
+      # On Linux, match the owner of ./config (run `id` to see yours):
+      # - PUID=1000
+      # - PGID=1000
+    # Anything in config.json can also be set here, e.g.:
+    #   - RADARR_URL=http://192.168.1.20:7878
+    #   - RADARR_API_KEY=xxxxxxxx
+
+  # Optional: only needed for Apprise channels (email, Slack, Teams, Signal, ...).
+  # In Bridgarr set Notifications → Monitoring & delivery → Apprise API URL to http://apprise:8000
+  # apprise:
+  #   image: caronc/apprise:latest
+  #   container_name: apprise
+  #   restart: unless-stopped
