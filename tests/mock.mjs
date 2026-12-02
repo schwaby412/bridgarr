@@ -544,7 +544,10 @@ ovMedia.forEach((o) => { o.genreIds = GENRE_IDS[o.mediaType]; });
     if (u.pathname !== '/api/v2') return send(404, {});
     if (u.searchParams.get('apikey') !== 'TAUTULLIKEY') return send(401, { response: { result: 'error', message: 'Invalid apikey', data: {} } });
     const q = u.searchParams; const cmd = q.get('cmd');
-    if (cmd === 'get_tautulli_info') return send(200, ok({ tautulli_version: 'v2.15.1' }));
+    if (cmd === 'get_tautulli_info') return send(200, ok({ tautulli_version: 'v2.15.1', tautulli_install_type: 'docker' }));
+    if (cmd === 'update_check') return send(200, ok({ result: 'success', update: true, message: 'An update for Tautulli is available.' }));
+    if (cmd === 'server_status') return send(200, ok({ result: 'success', connected: globalThis.__tautulliPlexDown ? false : true }));
+    if (cmd === '__plex_down') { globalThis.__tautulliPlexDown = q.get('v') === '1'; return send(200, ok({})); }
     if (cmd === 'get_history') {
       let rows = H.slice().sort((a, b) => b.date - a.date);
       if (q.get('user_id')) rows = rows.filter((h) => String(h.user_id) === q.get('user_id'));

@@ -27,13 +27,14 @@ function Issues() {
         ...(has('lidarr') && { Lidarr: svc('lidarr', '/health') }),
         ...(has('prowlarr') && { Prowlarr: svc('prowlarr', '/health') }),
         ...(has('bazarr') && { Bazarr: svc('bazarr', '/system/health') }),
+        ...(has('tautulli') && { Tautulli: api('/watch/health') }),
       }),
     [],
   );
   if (loading && !data) return <Spinner />;
   const rows = [];
   for (const [source, list] of Object.entries(data?.data || {})) {
-    const items = source === 'Bazarr' ? list?.data || [] : list || [];
+    const items = source === 'Bazarr' ? list?.data || [] : source === 'Tautulli' ? list?.issues || [] : list || [];
     for (const i of items)
       rows.push(
         source === 'Bazarr'
@@ -301,6 +302,7 @@ function Updates() {
       settle({
         ...Object.fromEntries(apps.map(([id]) => [id, svc(id, '/update')])),
         ...(has('overseerr') && { overseerr: svc('overseerr', '/status') }),
+        ...(has('tautulli') && { tautulli: api('/watch/health') }),
       }),
     [],
   );
@@ -317,14 +319,29 @@ function Updates() {
     const o = data.data.overseerr;
     rows.push({ label: 'Overseerr', current: o.version, available: !!o.updateAvailable, latest: o.updateAvailable ? `${o.commitsBehind || 'new'} commits ahead` : o.version });
   }
+  if (has('tautulli')) {
+    const t = data?.data?.tautulli;
+    if (!t) rows.push({ label: 'Tautulli', state: 'unknown' });
+    else
+      rows.push({
+        label: 'Tautulli',
+        current: t.version,
+        available: !!t.update?.available,
+        latest: t.update?.latest || null,
+        hint: t.update?.available && t.installType === 'docker' ? 'Pull the new image to update' : null,
+      });
+  }
   return (
     <Card title="Updates">
       <ul className="list">
         {rows.map((r) => (
           <li key={r.label} className="list-row">
             <strong className="nowrap">{r.label}</strong>
-            <span className="muted small grow">{r.current ? `v${r.current}` : r.state === 'unknown' ? 'Couldn’t check' : ''}</span>
-            {r.available ? <Badge kind="warn">Update: {r.latest}</Badge> : r.current ? <Badge kind="ok">Up to date</Badge> : null}
+            <span className="muted small grow">
+              {r.current ? `v${r.current}` : r.state === 'unknown' ? 'Couldn’t check' : ''}
+              {r.hint ? ` · ${r.hint}` : ''}
+            </span>
+            {r.available ? <Badge kind="warn">{r.latest ? `Update: ${r.latest}` : 'Update available'}</Badge> : r.current ? <Badge kind="ok">Up to date</Badge> : null}
           </li>
         ))}
       </ul>

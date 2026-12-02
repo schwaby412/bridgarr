@@ -1,6 +1,8 @@
 // Polls the services and raises events when something changes:
 // service down/up, new or resolved health issues, and disks dropping below the threshold.
 // State is kept in the store so a restart doesn't re-announce existing problems.
+import { tautulliCall } from '../watch.js';
+
 const fmtGb = (b) => `${(b / 1024 ** 3).toFixed(1)} GB`;
 
 const ARR = ['radarr', 'sonarr', 'lidarr'];
@@ -29,6 +31,12 @@ export function createMonitor({ cfg, store, notifier, users, getStatus, callJson
       jobs.push(
         callJson('bazarr', '/system/health').then((r) => {
           out.bazarr = Object.fromEntries((r?.data || []).map((i) => [`${i.object}|${i.issue}`, { message: `${i.object}: ${i.issue}`, level: 'warning' }]));
+        }),
+      );
+    if (cfg.services.tautulli)
+      jobs.push(
+        tautulliCall(cfg.services.tautulli, 'server_status').then((r) => {
+          out.tautulli = r?.connected === false ? { 'plex|disconnected': { message: 'Tautulli can’t reach your Plex server, so watch history isn’t being recorded.', level: 'error' } } : {};
         }),
       );
     await Promise.allSettled(jobs);

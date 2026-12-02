@@ -66,6 +66,14 @@ async function login(browser, who) {
     await p.screenshot({ path: 'shots/w-cleanup.png' });
   }
 
+  // Health: Tautulli version + update
+  await p.goto(B + '/health'); await p.waitForTimeout(2200);
+  const upd = await p.locator('.card', { hasText: 'Updates' }).locator('.list-row', { hasText: 'Tautulli' }).innerText().catch(() => '');
+  console.log('health updates row:', JSON.stringify(upd));
+  check('health shows Tautulli update', /v2\.15\.1/.test(upd) && /Update/.test(upd));
+  await p.locator('.card', { hasText: 'Updates' }).scrollIntoViewIfNeeded();
+  await p.screenshot({ path: 'shots/w-health.png' });
+
   // Regular user: no people list, no cleanup
   const ctx2 = await login(browser, 'jamie');
   const q = await ctx2.newPage(); watchErrors(q);

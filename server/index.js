@@ -523,6 +523,7 @@ r.get('/api/watch/title/:type/:id', ({ user, params }) => (watch.enabled() ? wat
 r.get('/api/watch/library', ({ user }) => (watch.enabled() ? watch.library(user) : { movies: {}, shows: {} }));
 r.post('/api/watch/requests', ({ user, body }) => (watch.enabled() ? watch.requests(user, body?.items) : {}));
 r.get('/api/watch/stats', ({ user, url }) => watch.stats(user, url.searchParams.get('days')));
+r.get('/api/watch/health', () => (watch.enabled() ? watch.health() : { enabled: false }), { auth: 'admin' });
 r.get('/api/watch/cleanup', ({ url }) => watch.cleanup(url.searchParams.get('type'), url.searchParams.get('months')), { auth: 'admin' });
 
 // music requests (Lidarr)

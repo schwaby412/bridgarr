@@ -123,7 +123,7 @@ Adding Bridgarr to a dashboard like Homepage, Homarr or Unraid? Use [`docs/image
 | Activity | Combined download queue (refreshes every 10 s) with remove / blocklist; combined history | Queue: everyone; actions and history: admins |
 | Calendar | Upcoming episodes, movie releases and albums, two weeks at a time | Everyone |
 | Stats | With Tautulli: your plays and hours, most watched movies and shows, most active people, and **Not watched lately** (titles nobody has played in months, with their size) | Everyone (people and cleanup: admins) |
-| Health | Health checks from every app, jobs running and coming up, available updates, disk space, indexer back-offs, Bazarr wanted lists, **security check** | Admins |
+| Health | Health checks from every app, jobs running and coming up, available updates, disk space, indexer back-offs, Bazarr wanted lists, Tautulli's Plex connection, **security check** | Admins |
 | Settings | Searchable. Users, **Invites**, **Apps**, Notifications, Indexers, Quality profiles, Download clients, Root folders, Subtitles, **About & backup** (version, updates, backup, restore, server messages), links to native settings | Admins |
 | Account | Profile, following, hidden titles, your own notification channels and what to be told about, sign out everywhere | Everyone |
 | 🔔 Bell | In-app alerts with pop-ups: everything for admins, your own requests/reports/follows for users | Everyone |

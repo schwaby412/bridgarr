@@ -2,6 +2,12 @@
 
 All notable changes to Bridgarr. Versions follow [semantic versioning](https://semver.org): 1.x updates never need you to change your setup.
 
+## 1.2.1
+
+**New**
+- Tautulli on the Health page: its version and whether an update is out, on the Updates card.
+- A health issue, plus a notification, when Tautulli loses its connection to your Plex server and stops recording watch history.
+
 ## 1.2.0
 
 **New: Tautulli (optional)**

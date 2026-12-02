@@ -68,6 +68,20 @@ ok((await call('/api/watch/cleanup', { cookie: J })).status === 403, 'cleanup is
 // --- apps / proxy / not configured ---
 ok((await call('/api/svc/tautulli/whatever', { cookie: A })).status === 404, 'Tautulli is not reachable through the raw proxy');
 ok((await call('/api/status', { cookie: A })).body.some((s) => s.id === 'tautulli' && s.up && s.version === 'v2.15.1'), 'Tautulli shows up on the status list');
+// --- health ---
+let h = (await call('/api/watch/health', { cookie: A })).body;
+ok(h.version === '2.15.1' && h.update?.available === true && h.installType === 'docker', 'health reports version and an available update', JSON.stringify(h));
+ok(h.plexConnected === true && h.issues.length === 0, 'no issues while Tautulli can see Plex');
+ok((await call('/api/watch/health', { cookie: J })).status === 403, 'Tautulli health is admin-only');
+await call('/api/notify/monitor/run', { cookie: A, method: 'POST' });
+await fetch('http://localhost:6007/api/v2?apikey=TAUTULLIKEY&cmd=__plex_down&v=1');
+h = (await call('/api/watch/health', { cookie: A })).body;
+ok(h.plexConnected === false && h.issues[0]?.type === 'error', 'losing Plex shows up as a health issue', JSON.stringify(h.issues));
+await call('/api/notify/monitor/run', { cookie: A, method: 'POST' });
+const alerts = (await call('/api/alerts', { cookie: A })).body;
+ok(JSON.stringify(alerts).includes('Tautulli can’t reach your Plex server'), 'admins are alerted when Tautulli loses Plex', JSON.stringify(alerts).slice(0, 300));
+await fetch('http://localhost:6007/api/v2?apikey=TAUTULLIKEY&cmd=__plex_down&v=0');
+
 const code = fs.readFileSync(path.join(process.env.BRIDGE_TEST_TMP, 'fresh/setup-code.txt'), 'utf8').match(/code: (\w+)/)[1];
 const O = (await call('/api/setup/plex/check', { method: 'POST', base: F, body: { id: 'steve', code }, cookie: 'bridge_setup=' + encodeURIComponent('steve.' + hmac('setup:steve')) })).cookie;
 ok((await call('/api/watch/title/movie/693134', { cookie: O, base: F })).body.enabled === false, 'without Tautulli, title pages just skip it');

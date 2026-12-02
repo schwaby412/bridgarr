@@ -283,5 +283,24 @@ export function createWatch({ cfg, request, content }) {
     return { type, months, rows, totalSize: rows.reduce((a, r) => a + r.size, 0), notInPlex };
   }
 
-  return { enabled: () => !!svc(), title, library, requests, stats, cleanup, forget: () => histCache.clear() };
+  // ---------- health ----------
+  // Version, whether Tautulli says an update is out, and whether it can still see the Plex server.
+  async function health() {
+    const [info, upd, plex] = await Promise.allSettled([tautulli('get_tautulli_info'), tautulli('update_check'), tautulli('server_status')]);
+    const i = info.status === 'fulfilled' ? info.value || {} : null;
+    const u = upd.status === 'fulfilled' ? upd.value || {} : null;
+    const p = plex.status === 'fulfilled' ? plex.value || {} : null;
+    if (!i && !u && !p) throw info.reason;
+    const issues = [];
+    if (p && p.connected === false) issues.push({ type: 'error', message: 'Tautulli can’t reach your Plex server, so watch history isn’t being recorded. Check the Plex settings in Tautulli.' });
+    return {
+      version: i?.tautulli_version ? String(i.tautulli_version).replace(/^v/, '') : null,
+      installType: i?.tautulli_install_type || null,
+      update: u ? { available: u.update === true, latest: u.latest_version || u.latest_release || null } : null,
+      plexConnected: p ? p.connected !== false : null,
+      issues,
+    };
+  }
+
+  return { enabled: () => !!svc(), title, library, requests, stats, cleanup, health, forget: () => histCache.clear() };
 }
