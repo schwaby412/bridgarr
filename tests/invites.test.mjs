@@ -37,7 +37,7 @@ await tt('/plexpin?id=steve');
 const st = await call('/api/invites/plex/connect', { cookie: A, method: 'POST' });
 ok(st.body.authUrl?.startsWith('https://app.plex.tv/auth'), 'connect returns a Plex auth URL');
 c = await call('/api/invites/plex/check', { cookie: A, method: 'POST' });
-ok(c.body.connected?.name === 'Schwaby Plex', 'connected to the owned server (players ignored)', JSON.stringify(c.body));
+ok(c.body.connected?.name === 'Movie Night', 'connected to the owned server (players ignored)', JSON.stringify(c.body));
 await tt('/plexpin?id=x');
 v = await call('/api/invites', { cookie: A });
 ok(v.body.libraries.length === 3 && v.body.libraries[0].id === 9001, 'libraries listed with plex.tv ids');
@@ -54,7 +54,7 @@ ok(/^[A-HJ-NP-Z2-9]{10}$/.test(fam.code) && fam.status === 'active', 'link creat
 
 // --- public info ---
 let p = await call(`/api/join/${fam.code}`);
-ok(p.status === 200 && p.body.serverName === 'Schwaby Plex', 'invite info is public');
+ok(p.status === 200 && p.body.serverName === 'Movie Night', 'invite info is public');
 ok((await call(`/api/join/${fam.code.toLowerCase()}`)).status === 200, 'codes are case-insensitive');
 ok((await call('/api/join/ZZZZZZZZZZ')).status === 404, 'unknown code 404');
 const pinR = await call(`/api/join/${fam.code}/pin`, { method: 'POST' });
@@ -76,7 +76,7 @@ ok(s.accepted.includes('newfriend'), 'Plex invite auto-accepted with their token
 let me = await call('/api/auth/me', { cookie: NF });
 ok(me.status === 200 && me.body.role === 'user' && me.body.welcomePending === true, 'signed in as a user with the welcome pending');
 let w = await call('/api/welcome', { cookie: NF });
-ok(w.body.serverName === 'Schwaby Plex' && w.body.libraries.map((l) => l.title).join() === 'Movies,TV Shows' && !w.body.allLibraries && w.body.allowSync, 'welcome lists their libraries', JSON.stringify(w.body));
+ok(w.body.serverName === 'Movie Night' && w.body.libraries.map((l) => l.title).join() === 'Movies,TV Shows' && !w.body.allLibraries && w.body.allowSync, 'welcome lists their libraries', JSON.stringify(w.body));
 await call('/api/me/welcome-done', { cookie: NF, method: 'POST' });
 ok((await call('/api/auth/me', { cookie: NF })).body.welcomePending === false, 'welcome can be finished');
 ok((await login('newfriend')) && (await call('/api/auth/me', { cookie: await login('newfriend') })).status === 200, 'they can sign in normally afterwards');

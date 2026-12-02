@@ -60,7 +60,7 @@ export function loadConfig() {
     // Users, notification channels/rules and settings live here (must be writable).
     dataFile: env.BRIDGARR_DATA || env.BRIDGE_DATA || fileCfg.dataFile || defaultDataFile(path.dirname(file)),
     port: Number(env.PORT || fileCfg.port || 5150),
-    // Host names Bridgarr answers to (e.g. ["bridge.lan", "bridge.example.com", "10.0.0.10:5150"]).
+    // Host names Bridgarr answers to (e.g. ["bridgarr.lan", "bridgarr.example.com", "10.0.0.10:5150"]).
     // Empty = any. Required for trustedNetworks (protects against DNS-rebinding).
     allowedHosts: list(env.ALLOWED_HOSTS || fileCfg.allowedHosts).map((s) => s.toLowerCase()),
     // Extra origins allowed to make changes (rarely needed; same-origin always works).

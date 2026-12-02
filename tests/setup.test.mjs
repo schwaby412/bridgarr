@@ -31,7 +31,7 @@ ok((await call('/api/setup/plex/check', { method: 'POST', body: { id: 'steve', c
 ok((await call('/api/setup/plex/check', { method: 'POST', body: { id: 'jamie', code }, cookie: setupCookie('steve') })).status === 400, "can't redeem someone else's PIN");
 const claim = await call('/api/setup/plex/check', { method: 'POST', body: { id: 'steve', code }, cookie: setupCookie('steve') });
 ok(claim.status === 200 && claim.body.user.role === 'admin' && claim.body.user.owner, 'Plex account becomes the owner', JSON.stringify(claim.body).slice(0, 160));
-ok(claim.body.plexServer?.connected?.name === 'Schwaby Plex', "owner's Plex server connected automatically");
+ok(claim.body.plexServer?.connected?.name === 'Movie Night', "owner's Plex server connected automatically");
 const A = claim.cookie;
 ok(!fs.existsSync(codeFile), 'setup code file removed');
 ok((await call('/api/auth/methods')).body.needsSetup === false, 'setup mode over');

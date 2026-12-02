@@ -50,7 +50,7 @@ function LinkAddress({ data, reload }) {
           </button>
         </div>
       </label>
-      <p className="muted small">Use the address friends open Bridgarr at, for example https://bridge.example.com. Leave it empty to use the address you're on now.</p>
+      <p className="muted small">Use the address friends open Bridgarr at, for example https://bridgarr.example.com. Leave it empty to use the address you're on now.</p>
     </form>
   );
 }

@@ -35,21 +35,34 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 function artPng(name) {
+  // Abstract "poster" art: sky gradient, a soft sun and two hill layers, varied per title.
   const key = name.replace(/\.\w+$/, '');
   const [h, h2] = PALETTES[key] || [hue(name), (hue(name) + 50) % 360];
+  const seed = hue(name + 'x');
   const wide = name.startsWith('b-');
-  const [w, ht] = wide ? [320, 180] : [100, 150];
-  const top = hsl(h, wide ? 45 : 62, wide ? 18 : 46), bot = hsl(h2, wide ? 62 : 70, wide ? 48 : 16), sun = hsl(h, 85, 72);
+  const [w, ht] = wide ? [1280, 720] : [300, 450];
+  const top = hsl(h, wide ? 45 : 55, wide ? 16 : 30), bot = hsl(h2, wide ? 62 : 68, wide ? 46 : 44), sun = hsl((h + 15) % 360, 90, 74);
+  const far = hsl(h, 38, 14), near = hsl(h, 32, 7);
+  const sx = w * (0.25 + (seed % 50) / 100), sy = ht * (0.28 + (seed % 17) / 100), r = Math.min(w, ht) * (0.14 + (seed % 9) / 100);
+  const ph = (seed % 31) / 5;
   const raw = Buffer.alloc((w * 3 + 1) * ht);
   for (let y = 0; y < ht; y++) {
     raw[y * (w * 3 + 1)] = 0;
+    const t = y / ht;
     for (let x = 0; x < w; x++) {
-      const t = y / ht;
       let px = top.map((c, i) => c + (bot[i] - c) * t);
-      const dx = x - w * 0.72, dy = y - ht * 0.32, r = Math.min(w, ht) * 0.2;
-      if (dx * dx + dy * dy < r * r) px = sun;
-      if (y > ht * (0.78 + 0.06 * Math.sin(x / w * 6.28))) px = px.map((c) => c * 0.35);
-      raw.set(px.map(Math.round), y * (w * 3 + 1) + 1 + x * 3);
+      const d = Math.hypot(x - sx, y - sy);
+      const glow = Math.max(0, 1 - d / (r * 3.2)) ** 2 * 0.45;
+      px = px.map((c, i) => c + (sun[i] - c) * glow);
+      const edge = Math.min(1, Math.max(0, r + 1 - d));
+      px = px.map((c, i) => c + (sun[i] - c) * edge);
+      const u = x / w;
+      const hill1 = ht * (0.66 + 0.07 * Math.sin(u * 5.2 + ph) + 0.03 * Math.sin(u * 13 + ph * 2));
+      const hill2 = ht * (0.8 + 0.05 * Math.sin(u * 7.3 + ph * 1.7) + 0.02 * Math.sin(u * 19));
+      if (y > hill1) px = far.map((c, i) => c + (px[i] - c) * 0.15);
+      if (y > hill2) px = near;
+      const vig = 1 - 0.35 * ((x / w - 0.5) ** 2 + (t - 0.5) ** 2);
+      raw.set(px.map((c) => Math.max(0, Math.min(255, Math.round(c * vig)))), y * (w * 3 + 1) + 1 + x * 3);
     }
   }
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(ht, 4); ihdr[8] = 8; ihdr[9] = 2;
@@ -73,10 +86,10 @@ globalThis.fetch = async (url, init = {}) => {
     const who = PLEX[key];
     if (u.endsWith('/api/v2/user')) return ok({ id: who.id, username: who.username, email: who.email });
     if (u.includes('/api/v2/resources')) {
-      if (key === 'steve') return ok([{ clientIdentifier: 'SRV1', name: 'Schwaby Plex', owned: true, provides: 'server' }, { clientIdentifier: 'PLAYER', name: 'iPhone', owned: true, provides: 'player' }]);
-      return ok(who.access ? [{ clientIdentifier: 'SRV1', name: 'Schwaby Plex', owned: false, provides: 'server' }] : []);
+      if (key === 'steve') return ok([{ clientIdentifier: 'SRV1', name: 'Movie Night', owned: true, provides: 'server' }, { clientIdentifier: 'PLAYER', name: 'iPhone', owned: true, provides: 'player' }]);
+      return ok(who.access ? [{ clientIdentifier: 'SRV1', name: 'Movie Night', owned: false, provides: 'server' }] : []);
     }
-    if (u.endsWith('/api/v2/servers/SRV1')) return key === 'steve' ? ok({ name: 'Schwaby Plex', librarySections: LIBS }) : ok({ errors: [{ message: 'Forbidden' }] }, 403);
+    if (u.endsWith('/api/v2/servers/SRV1')) return key === 'steve' ? ok({ name: 'Movie Night', librarySections: LIBS }) : ok({ errors: [{ message: 'Forbidden' }] }, 403);
     if (u.endsWith('/api/servers/SRV1/shared_servers') && method === 'POST') {
       if (key !== 'steve') return new Response('<Response code="401" status="Unauthorized"/>', { status: 401 });
       if (PSTATE.failShare) return new Response('<Response code="400" status="Invalid email address"/>', { status: 400 });

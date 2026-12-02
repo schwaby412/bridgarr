@@ -2,6 +2,7 @@
 //   npm test            API and security suites (needs only Node)
 //   npm run test:ui     browser tests too (needs Playwright: npm i -D playwright && npx playwright install chromium)
 //   node tests/run.mjs invites core      just these suites (add --verbose to see their output)
+//   npm run screenshots                  regenerate docs/images (needs Playwright)
 // Every suite gets fresh fake services and an empty Bridgarr data folder.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -16,7 +17,8 @@ const UI_SUITES = ['ui/uitest.cjs', 'ui/uitest2.cjs|core,api', 'ui/uitest3.cjs',
 const args = process.argv.slice(2);
 const wantUi = args.includes('--ui');
 const verbose = args.includes('--verbose');
-const only = args.filter((a) => !a.startsWith('--'));
+const scripts = args.filter((a) => a.endsWith('.cjs')); // e.g. ui/readme.cjs: just that browser script
+const only = args.filter((a) => !a.startsWith('--') && !a.endsWith('.cjs'));
 const PORTS = [5056, 5057, 5058, 6095, 6001, 6002, 6003, 6004, 6005, 6006, 6010, 6097, 6099, 6098, 6096];
 
 const portOpen = (port) =>
@@ -76,8 +78,8 @@ function runFile(file) {
 }
 
 const plan = [];
-for (const s of API_SUITES) if (!only.length || only.includes(s)) plan.push({ name: s, files: [`${s}.test.mjs`] });
-if (wantUi) {
+for (const s of API_SUITES) if ((!only.length && !scripts.length) || only.includes(s)) plan.push({ name: s, files: [`${s}.test.mjs`] });
+if (wantUi || scripts.length) {
   try {
     await import('playwright');
   } catch {
@@ -85,7 +87,7 @@ if (wantUi) {
     process.exit(1);
   }
   fs.mkdirSync(path.join(here, 'shots'), { recursive: true });
-  for (const s of UI_SUITES) {
+  for (const s of scripts.length ? scripts : UI_SUITES) {
     const [file, before] = s.split('|');
     // Some UI scripts expect data the API suites create first.
     plan.push({ name: file, files: [...(before ? before.split(',').map((b) => `${b}.test.mjs`) : []), file], ui: true });

@@ -373,7 +373,7 @@ EXTRA.overseerr = [
   ['GET', /^\/movie\/(\d+)$/, ({ match }) => {
     const id = Number(match[1]); const t = tmdbDetail[id];
     if (!t) return [404, { message: 'not found' }];
-    return [200, { id, title: t.title, releaseDate: t.releaseDate, overview: `${t.title} — sample overview text for testing the title page layout.`, tagline: 'A sample tagline.', runtime: 166, voteAverage: 8.2, genres: [{ name: 'Science Fiction' }, { name: 'Adventure' }],
+    return [200, { id, title: t.title, releaseDate: t.releaseDate, overview: `Placeholder art and text for this demo. With your own server connected, Bridgarr shows the real poster, synopsis, cast and trailer for ${t.title}.`, tagline: '', runtime: 166, voteAverage: 8.2, genres: [{ name: 'Science Fiction' }, { name: 'Adventure' }],
       releases: { results: t.cert ? [{ iso_3166_1: 'US', release_dates: [{ certification: '' }, { certification: t.cert }] }] : [] },
       credits: { cast: [{ id: 1190668, name: 'Timothée Chalamet', character: 'Paul Atreides' }, { id: 505710, name: 'Zendaya', character: 'Chani' }], crew: [{ ...t.director, job: 'Director' }] },
       relatedVideos: [{ type: 'Trailer', site: 'YouTube', key: 'Way9Dexny3w' }], collection: t.collection, mediaInfo: withMediaId('movie', id, mediaInfoFor('movie', id)) }];
@@ -381,7 +381,7 @@ EXTRA.overseerr = [
   ['GET', /^\/tv\/(\d+)$/, ({ match }) => {
     const id = Number(match[1]); const t = tvDetail[id];
     if (!t) return [404, { message: 'not found' }];
-    return [200, { id, name: t.name, firstAirDate: '2022-02-17', overview: `${t.name} sample overview.`, numberOfSeasons: 4, networks: [{ name: 'Sample Network' }], genres: [{ name: 'Drama' }], voteAverage: 8.4, episodeRunTime: [55],
+    return [200, { id, name: t.name, firstAirDate: '2022-02-17', overview: `Placeholder art and text for this demo. With your own server connected, Bridgarr shows the real details for ${t.name}.`, numberOfSeasons: 4, networks: [{ name: 'Demo Network' }], genres: [{ name: 'Drama' }], voteAverage: 8.4, episodeRunTime: [55],
       contentRatings: { results: [{ iso_3166_1: 'US', rating: t.cert }] }, externalIds: { tvdbId: t.tvdbId }, createdBy: [{ id: 9, name: 'Sample Creator' }],
       credits: { cast: [{ id: 11, name: 'Lead Actor', character: 'Lead' }] }, seasons: [0, 1, 2, 3, 4].map((n) => ({ seasonNumber: n, name: n ? `Season ${n}` : 'Specials', episodeCount: 8 })), mediaInfo: withMediaId('tv', id, mediaInfoFor('tv', id)) }];
   }],
@@ -454,7 +454,7 @@ http.createServer((req, res) => {
 }).listen(6097);
 
 // ---- artwork paths so the UI has images (served by the Playwright route in tests) ----
-const art = (o) => o && o.id ? Object.assign(o, { posterPath: o.posterPath || `/p-${o.id}.jpg`, backdropPath: o.backdropPath || `/b-${o.id}.jpg`, overview: o.overview || `${o.title || o.name} — a sample synopsis long enough to fill a couple of lines in the spotlight banner so the layout can be checked properly.`, voteAverage: o.voteAverage || 7.9 }) : o;
+const art = (o) => o && o.id ? Object.assign(o, { posterPath: o.posterPath || `/p-${o.id}.jpg`, backdropPath: o.backdropPath || `/b-${o.id}.jpg`, overview: o.overview || 'Placeholder art and text for this demo. With your own server connected, Bridgarr shows the real backdrop, synopsis and trailer here, and the glow takes its color from the artwork.', voteAverage: o.voteAverage || 7.9 }) : o;
 ovMedia.forEach(art);
 const _mc = movieCard, _tc = tvCard;
 EXTRA.overseerr = EXTRA.overseerr.map(([m, re, fn]) => [m, re, (ctx) => {

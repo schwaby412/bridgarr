@@ -8,7 +8,8 @@
     "watch": "node web/build.mjs --watch",
     "start": "node server/index.js",
     "test": "node tests/run.mjs",
-    "test:ui": "node tests/run.mjs --ui"
+    "test:ui": "node tests/run.mjs --ui",
+    "screenshots": "node tests/run.mjs --verbose ui/readme.cjs"
   },
   "engines": {
     "node": ">=20"

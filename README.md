@@ -1,8 +1,112 @@
-# Bridgarr
+<p align="center">
+  <img src="docs/images/banner.png" alt="Bridgarr" width="100%">
+</p>
 
-One web app for your Plex media server, in front of **Overseerr, Radarr, Sonarr, Lidarr, Prowlarr and Bazarr**. Your existing apps keep doing the work. Bridgarr talks to their APIs so day-to-day use happens in one place, and adds what they don't have together: **one set of accounts**, **invite links that add friends to your Plex server**, and **one notification hub**.
+<p align="center">
+  <a href="https://github.com/schwaby412/bridgarr/releases/latest"><img src="https://img.shields.io/github/v/release/schwaby412/bridgarr?label=release&color=f2b450" alt="Latest release"></a>
+  <a href="https://github.com/schwaby412/bridgarr/actions/workflows/ci.yml"><img src="https://github.com/schwaby412/bridgarr/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/schwaby412/bridgarr?color=5cc8e0" alt="MIT license"></a>
+  <a href="https://github.com/schwaby412/bridgarr/pkgs/container/bridgarr"><img src="https://img.shields.io/badge/docker-ghcr.io%2Fschwaby412%2Fbridgarr-2b2c32?logo=docker&logoColor=white" alt="Docker image"></a>
+</p>
 
-**[Install](#install)** · **[Reaching it from outside your home](docs/remote-access.md)** · **[Changelog](CHANGELOG.md)**
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> &nbsp;·&nbsp;
+  <a href="docs/remote-access.md"><b>Reach it from anywhere</b></a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md"><b>Changelog</b></a>
+</p>
+
+Bridgarr is one web app in front of your Plex media server and the apps behind it: **Overseerr, Radarr, Sonarr, Prowlarr, Bazarr and Lidarr**. Your apps keep doing the work. Bridgarr gives you and the people you share with one place to browse, request and keep track of things, and gives you what those apps don't have together: **one set of accounts**, **invite links that add friends to your Plex server**, and **one place for notifications**.
+
+It runs as a single Docker container with no database, and sets itself up from the browser.
+
+![Explore: a trending title with its artwork filling the screen](docs/images/explore.jpg)
+
+<sub>Screenshots use demo data with placeholder art. With your own server connected, you see your real posters, and the interface takes its color from them.</sub>
+
+## Highlights
+
+### Browse and request
+
+Streaming-style rows, trailers, cast, collections and "you might also like". Request a movie, a whole collection or just some seasons. Requests go through Overseerr under each person's own account, so your approval rules and quotas still apply.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/title.jpg" alt="Title page"></td>
+    <td width="50%"><img src="docs/images/title-light.jpg" alt="Title page in the light theme"></td>
+  </tr>
+</table>
+
+### Invite friends to your Plex server
+
+Like Wizarr, built in. Create a link with the libraries you choose, a use limit and an expiry, and optionally timed access, downloads, Live TV and a content rating limit. Your friend opens it, signs in with Plex (or makes a free account), and they're on your server with a Bridgarr account and a short welcome walkthrough. When timed access runs out, Bridgarr removes their Plex share.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/invite-link.jpg" alt="A new invite link"></td>
+    <td width="50%"><img src="docs/images/join.jpg" alt="The page a friend sees when they open the link"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/welcome.jpg" alt="Welcome walkthrough: what you can watch"></td>
+    <td width="50%"><img src="docs/images/welcome-devices.jpg" alt="Welcome walkthrough: getting Plex on your devices"></td>
+  </tr>
+</table>
+
+### Run your apps from one place
+
+The library, download queue, calendar, requests and every app's health checks, without opening five tabs. Notifications for requests, downloads, outages, low disk space and stalled downloads go to Discord, ntfy, Pushover, Telegram, Gotify, webhooks or Apprise, and to a bell in the app.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/dashboard.jpg" alt="Dashboard"></td>
+    <td width="50%"><img src="docs/images/library.jpg" alt="Library"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/requests.jpg" alt="Requests"></td>
+    <td width="50%"><img src="docs/images/health.jpg" alt="Health"></td>
+  </tr>
+</table>
+
+### Set up in the browser
+
+No config file. Enter the one-time code from the log, sign in with Plex, and connect each app with a Test button that tells you what's wrong when it doesn't work.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/setup-code.jpg" alt="Setup: the one-time code"></td>
+    <td width="50%"><img src="docs/images/setup-apps.jpg" alt="Setup: connecting your apps"></td>
+  </tr>
+</table>
+
+### On your phone
+
+Everything works at phone size, including the invite and welcome screens.
+
+![Bridgarr on three phones: Explore, a title page and the welcome walkthrough](docs/images/phones.jpg)
+
+## Quick start
+
+```yaml
+services:
+  bridgarr:
+    image: ghcr.io/schwaby412/bridgarr:latest
+    container_name: bridgarr
+    restart: unless-stopped
+    ports:
+      - "5150:5150"
+    volumes:
+      - ./config:/config
+    environment:
+      - TZ=America/New_York
+```
+
+```bash
+docker compose up -d
+docker logs bridgarr      # shows the one-time setup code
+```
+
+Open `http://<your server>:5150`, enter the code, sign in with Plex and connect your apps. The full [install guide](#install) covers updating, backups, Linux permissions and running without Docker.
+
+## Every page
 
 | Page | What it does | Who sees it |
 |---|---|---|
@@ -118,7 +222,7 @@ Every channel has a **Test** button. *Recent notifications* shows the last 100 n
 - **Regular users** go through an allowlist (`server/policy.js`); advanced request options (server, profile, root folder, tags) are stripped; they only see their own requests and reports.
 - **Personal notification channels** can't point at private/LAN addresses (checked when saved and again when sending) and can't use Apprise, so users can't make Bridgarr probe your network.
 - **Headers:** strict Content-Security-Policy, no framing (clickjacking), no-sniff, `no-store` on API responses.
-- **`allowedHosts`:** set this to the names you reach Bridgarr by (e.g. `["bridge.lan", "bridgarr.example.com"]`). It blocks DNS-rebinding, and is **required** before `trustedNetworks` will work.
+- **`allowedHosts`:** set this to the names you reach Bridgarr by (e.g. `["bridgarr.lan", "bridgarr.example.com"]`). It blocks DNS-rebinding, and is **required** before `trustedNetworks` will work.
 - **First-run setup** needs a one-time code from the server's log, so a stranger who finds a fresh install can't claim it. The owner can't be demoted or deleted by other admins.
 - **Health → Security check** looks at how you're reaching Bridgarr right now and tells you exactly what to change (HTTPS, trusted proxy, allowed hosts, weak secrets).
 - **No runtime dependencies,** the app runs as an unprivileged user (PUID/PGID), data file is mode 600.
