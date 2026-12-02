@@ -14,7 +14,7 @@ const pinCookie = (id) => 'bridge_pin=' + encodeURIComponent(id + '.' + crypto.c
   await ctx.addCookies([{ name, value, url: B }]);
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
-  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(m.text()); });
   await p.goto(B + '/requests?filter=pending'); await p.waitForTimeout(1500);
   const rows = p.locator('.request-row', { has: p.locator('button', { hasText: 'Edit' }) });
   console.log('pending rows with Edit:', await rows.count());

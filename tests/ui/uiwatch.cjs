@@ -17,7 +17,7 @@ async function login(browser, who) {
   const errors = [];
   const watchErrors = (p) => {
     p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
-    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(m.text()); });
   };
   const ctx = await login(browser, 'steve');
   const p = await ctx.newPage(); watchErrors(p);

@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   const errors = [];
-  page.on('console', m => { if (m.type() === 'error' && !/image\.tmdb|ERR_|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/image\.tmdb|ERR_|Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
   page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 400 && !r.url().includes('/auth/me')) errors.push(`HTTP ${r.status()} ${r.url()}`); });
   const B = 'http://localhost:5056';

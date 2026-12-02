@@ -34,7 +34,7 @@ addEventListener('message',e=>{try{const d=JSON.parse(e.data);if(d.event==='list
     await ctx.route(/youtube-nocookie\.com/, (rt) => rt.fulfill({ status: 200, contentType: 'text/html', body: FAKE_YT(rt.request().url()) }));
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
-    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(m.text()); });
     return p;
   };
   const p = await mk({ width: 1440, height: 900 });

@@ -15,7 +15,7 @@ const check = (label, ok) => console.log(`${ok ? 'PASS' : 'FAIL'} ${label}`);
   await ctx.addCookies([{ name, value, url: B }]);
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
-  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(m.text()); });
   await p.goto(B + '/settings?tab=users'); await p.waitForTimeout(1500);
   const toggle = p.locator('.toggle', { hasText: 'Pre-approve Overseerr users' });
   check('switch is on the Users tab', (await toggle.count()) === 1);

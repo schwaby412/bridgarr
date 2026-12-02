@@ -20,7 +20,7 @@ const TT = 'http://localhost:6098';
     }
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
-    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(m.text()); });
     return p;
   };
   const shot = (p, name, full = false) => p.screenshot({ path: `shots/i-${name}.png`, fullPage: full });

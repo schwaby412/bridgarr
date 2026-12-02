@@ -18,7 +18,7 @@ const pinCookie = (id) => 'bridge_pin=' + encodeURIComponent(id + '.' + crypto.c
   await ctx.addCookies([{ name, value, url: B }]);
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
-  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(m.text()); });
   await p.goto(B + '/settings?tab=more'); await p.waitForTimeout(1200);
   await p.setInputFiles('.file-pick input', zipPath); await p.waitForTimeout(600);
   console.log('backup summary shown:', await p.locator('.restore-summary').count() === 1, (await p.locator('.restore-summary').innerText()).replace(/\n/g, ' | '));

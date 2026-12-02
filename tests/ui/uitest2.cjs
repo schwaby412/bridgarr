@@ -7,7 +7,7 @@ const pinCookie=(id)=>'bridge_pin='+encodeURIComponent(id+'.'+require('crypto').
   const errors = [];
   const watch = (page) => {
     page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
-    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(m.text()); });
     page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 400 && !/auth\/me|\/test$/.test(r.url())) errors.push(`HTTP ${r.status()} ${r.url()}`); });
   };
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });

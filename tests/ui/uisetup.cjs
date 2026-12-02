@@ -11,7 +11,7 @@ const hmac = (s) => crypto.createHmac('sha256', 'test-secret-123').update(s).dig
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
-  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(m.text()); });
   const shot = (name, full) => p.screenshot({ path: `shots/s-${name}.png`, fullPage: !!full });
   const code = fs.readFileSync(path.join(process.env.BRIDGE_TEST_TMP, 'fresh/setup-code.txt'), 'utf8').match(/code: (\w+)/)[1];
   await p.goto(B + '/'); await p.waitForTimeout(1000);

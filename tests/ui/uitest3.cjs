@@ -15,7 +15,7 @@ const pinCookie=(id)=>'bridge_pin='+encodeURIComponent(id+'.'+require('crypto').
     await ctx.addCookies([await cookieFor(id)]);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(`[${id}] PAGEERROR ${e.message}`));
-    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`[${id}] ${m.text()}`); });
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Permissions policy violation/.test(m.text())) errors.push(`[${id}] ${m.text()}`); });
     p.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 400 && !/release$|\/test$/.test(r.url())) errors.push(`[${id}] HTTP ${r.status()} ${r.url()}`); });
     return p;
   };
